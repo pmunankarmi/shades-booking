@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Shades Booking Connector
  * Description: Connect custom WordPress forms to the existing Shades reservation service.
- * Version: 1.1.1
+ * Version: 1.1.2
  * Plugin URI: https://github.com/pmunankarmi/shades-booking
  * Update URI: https://github.com/pmunankarmi/shades-booking
  * Requires at least: 6.0
@@ -13,12 +13,12 @@
 defined('ABSPATH') || exit;
 
 final class Shades_Booking_Connector {
-    const VERSION = '1.1.1';
+    const VERSION = '1.1.2';
     const OPTION = 'shades_booking_connector';
     const NS = 'shades-booking/v1';
     const BASE = 'https://service.shadesbeach.com/';
     const LOCAL_BASE = 'http://127.0.0.1:8088/ShadesBeach_Private/';
-    const STAGING_BASE = 'https://service.shades.orionstaging.dev/';
+    const STAGING_BASE = 'https://service.shades.orionstaging.dev/api/';
 
     public static function boot() {
         add_action('admin_menu', array(__CLASS__, 'menu'));

@@ -6,7 +6,7 @@ WordPress plugin for submitting custom visit/stay forms to the selected Shades b
 
 Download `shades-booking-connector.zip` from [Releases](https://github.com/pmunankarmi/shades-booking/releases), upload it in WordPress, and activate it. Open **Settings → Shades Booking** to enable bookings, choose Local/Staging/Live and edit the service base URL.
 
-- Staging: `https://service.shades.orionstaging.dev/`
+- Staging: `https://service.shades.orionstaging.dev/api/`
 - Live: `https://service.shadesbeach.com/`
 
 The plugin appends the request endpoint path. Example: `Bookings/Requests/CreateVisit.php`. See [form integration and settings](shades-booking-connector/README.md) and the [example HTML form](shades-booking-connector/example-visit-form.html).

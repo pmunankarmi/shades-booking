@@ -1,4 +1,4 @@
-# Shades Booking Connector 1.1.1
+# Shades Booking Connector 1.1.2
 
 Connects an existing custom WordPress form to the Shades reservation service. Supports visit/stay availability and creation. The service saves requests in its existing dashboard and handles its receipt email. A reference means request received, not approved or paid.
 
@@ -17,7 +17,7 @@ Open **Settings → Shades Booking**. Choose a destination, edit **Service base 
 | Destination | Default base URL |
 | --- | --- |
 | Local | `http://127.0.0.1:8088/ShadesBeach_Private/` |
-| Staging | `https://service.shades.orionstaging.dev/` |
+| Staging | `https://service.shades.orionstaging.dev/api/` |
 | Live | `https://service.shadesbeach.com/` |
 
 The connector appends `Bookings/Requests/CreateVisit.php` or the corresponding availability/stay endpoint. Staging and Live require HTTPS. Changing destinations keeps duplicate-protection results separate, so a local/staging reference cannot be returned for a live submission. Confirm that each service uses the archived endpoint contract before accepting reservations.

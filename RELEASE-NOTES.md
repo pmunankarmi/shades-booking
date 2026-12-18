@@ -1,9 +1,5 @@
-Improve the service settings and custom forms on Local app domains.
+Correct the staging API base preset to `https://service.shades.orionstaging.dev/api/`, matching the service-only deployment gateway. Previously the root-domain preset returned 404 for booking endpoints.
 
-- Preview the complete POST endpoint immediately when editing the service URL or choosing Local, Staging or Live. Save Changes applies the destination.
-- Allow native custom HTML form submissions on HTTP Local app domains where the browser does not expose crypto.subtle. Stable retry keys remain in memory without persisting guest data.
-- Verify that the plugin header, runtime version and release tag agree before building a release.
+Existing saved URLs are preserved: administrators should select Staging again or enter the full `/api/` URL and save. Live and Local defaults remain unchanged.
 
-This release uses the GitHub updater introduced in v1.1.0. Open Settings → Shades Booking → Check for plugin updates, then use Update now on the Plugins screen.
-
-The local WordPress form-to-dashboard flow has been verified. The staging and live booking services have not yet been tested by this release. Displayed prices must come from your confirmed service rules; this connector has no standalone quote endpoint in the archived API.
+The WordPress form reached the staging availability endpoint successfully. The service returned `Unavailable` for the dates checked, so no staging reservation was created.
