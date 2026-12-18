@@ -1,0 +1,118 @@
+# Shades Booking Connector 1.1.0
+
+Connects an existing custom WordPress form to the Shades reservation service. Supports visit/stay availability and creation. The service saves requests in its existing dashboard and handles its receipt email. A reference means request received, not approved or paid.
+
+## Install
+
+1. Upload `shades-booking-connector.zip` using Plugins → Add New → Upload Plugin, then activate.
+2. Open Settings → Shades Booking. Confirm the HTTPS service URL, enable requests, and save. Enabling the connection sends actual reservations to that service.
+3. Add the attributes and fields shown in `example-visit-form.html` to your custom form. The plugin supplies no theme styling and changes no editors, widgets, ACF settings or translations.
+4. Configure your cache/CDN to bypass `/wp-json/shades-booking/v1/*`. Use HTTPS and the same WordPress origin for the form and plugin routes. Content Security Policy must allow same-origin scripts and fetch requests.
+5. Test against a Shades-approved staging service before enabling production submissions. This package has been tested through WordPress in the Local app to the local Shades service. The live service has not been tested.
+
+## Booking destination and service URL
+
+Open **Settings → Shades Booking**. Choose a destination, edit **Service base URL** if needed, enable requests, then save. The page shows the complete visit POST endpoint. Enter only the base URL, not the endpoint path.
+
+| Destination | Default base URL |
+| --- | --- |
+| Local | `http://127.0.0.1:8088/ShadesBeach_Private/` |
+| Staging | `https://service.shades.orionstaging.dev/` |
+| Live | `https://service.shadesbeach.com/` |
+
+The connector appends `Bookings/Requests/CreateVisit.php` or the corresponding availability/stay endpoint. Staging and Live require HTTPS. Changing destinations keeps duplicate-protection results separate, so a local/staging reference cannot be returned for a live submission. Confirm that each service uses the archived endpoint contract before accepting reservations.
+
+Local is offered only when `WP_ENVIRONMENT_TYPE` is `local` and `SHADES_BOOKING_LOCAL_TEST` is defined as `true` before WordPress loads. This permits the exact loopback destination through WordPress HTTP validation. An administrator may explicitly select Staging or Live even on this development site. Hosts with outbound request restrictions must allow the selected service.
+
+## Updates from WordPress Admin
+
+Published stable releases come from https://github.com/pmunankarmi/shades-booking. Use **Plugins → Installed Plugins → Update now**, or **Settings → Shades Booking → Check for plugin updates** to refresh the update check. The repository is public; no GitHub token is stored in WordPress.
+
+The updater accepts only a stable semantic version, a ZIP named `shades-booking-connector.zip` from this repository's release assets, and a matching SHA-256 digest supplied by GitHub. Drafts, prereleases, GitHub source archives, missing digests, and foreign download URLs are ignored. Network errors do not interrupt bookings. Updates preserve the plugin option and WordPress page content.
+
+Your server must allow `api.github.com`, `github.com`, and GitHub's release asset CDN. Normal booking submissions still go through the chosen Shades service. Publishing a new release makes it available to installed sites; it does not force an immediate installation.
+
+## Existing custom form
+
+Add `data-shades-booking="visit"` and `method="post"` to the `<form>` element. Include `data-shades-result` on a message container; one is created if absent. Use the field names below. Ensure no other submit handler independently sends the same booking. The form requires JavaScript; retain POST as its native method so personal details never fall back to URL query parameters.
+
+Visit fields: `SearchDate`, `TimeSlot`, optional `Type` (`false` ordinary, `true` invited), optional `Referer` (an existing Shades referral code), and `agreement` (`1` when checked). `website` is an optional empty honeypot. Do not invent a referral value for analytics: recognized values affect pricing.
+
+Guests may be submitted as a JSON string in `GuestData`, or as bracketed inputs such as `guests[0][forename]`. Supply 1–20 guests, exactly one primary adult. Every guest needs:
+
+| Field | Value |
+| --- | --- |
+| `isPrimary` | Boolean in JSON; `1` or `0` in HTML inputs |
+| `forename`, `surname` | First and last name |
+| `gender` | `Male` or `Female` |
+| `age` | `19-30`, `30+`; additional guests can use `11-18` or `Under10` |
+| `phone` | Digits and optional leading `+`; spaces, brackets and hyphens are normalized |
+| `email` | Valid email, required for each guest by the archived service |
+| `ID` | Exactly 10 characters, as required by the archived service |
+
+Stay forms use `data-shades-booking="stay"`. Replace visit date/slot fields with `SearchDateStart`, `SearchDateEnd` and `SearchType` (`glamp-1`, `glamp-2`, `glamp-3`, `chalet-1`, `villa-1`). Agreement and guest details remain required.
+
+Use `shades:success` and `shades:error` DOM events on the form for your own UI. Render messages as text, not HTML. The successful result is `{Created: 12345}`.
+
+## JavaScript integration for a multi-step form
+
+The script exposes `window.ShadesBooking` on WordPress pages. Call it after scripts have loaded. If using this interface directly, do not also enable the automatic form submit handler.
+
+```js
+const availability = await ShadesBooking.availability('visit', {
+  SearchDate: '2027-01-07', SearchGuests: 1
+});
+// Continue only when availability.Result === 'Available'.
+
+// Generate ONCE for this submission, keep it for repeat attempts.
+const submissionKey = ShadesBooking.newKey();
+// payload includes SearchDate, TimeSlot, agreement: true, and guests array.
+const result = await ShadesBooking.create('visit', payload, submissionKey);
+// result.Created is the real request reference.
+```
+
+Availability alone does not reserve capacity. Creation rechecks through the backend. Errors reject the promise with a readable `message`, and API errors also provide `status` and `code`.
+
+The staging prototype's `SHADES_API` also includes pricing, login and referral functions. This plugin does not silently replace that adapter: remove its mock submission/availability calls and wire the two supported operations to `ShadesBooking`. A complete switch away from mock mode requires real pricing and referral support from the deployed service.
+
+## Routes
+
+Same-origin routes under `/wp-json/shades-booking/v1/`:
+
+| Route | Method | Required data |
+| --- | --- | --- |
+| `session` | GET | Returns CSRF token; sets signed HttpOnly browser cookie |
+| `visit/availability` | POST | `SearchDate`, `SearchGuests` |
+| `stay/availability` | POST | `SearchDateStart`, `SearchDateEnd`, `SearchType`, `SearchGuests` |
+| `visit/create` | POST | Visit fields, guests, agreement |
+| `stay/create` | POST | Stay fields, guests, agreement |
+
+POST routes require the session cookie and `X-Shades-Token` header; creation also requires a stable `Idempotency-Key`. The included JS manages these. Routes accept JSON or form fields. WordPress forwards an allowlisted form-encoded payload to the corresponding `Bookings/Requests/*.php` endpoint. No administrator credentials or database access are needed for the guest-booking code in the archive.
+
+## Behavior and limitations
+
+- Connection is disabled until configured. Only administrators can change its base URL. The WordPress safe HTTP client validates remote destinations, disallows redirects, and caps response size.
+- Guest bookings do not sign users into Shades or link their WordPress accounts to Shades accounts.
+- Server validates dates, slot/type identifiers, consent and guest fields before forwarding. The service owns business availability, prices and approvals. Do not display a fixed quote as a verified service price.
+- The allowed slot list is based on identifiers referenced in the archive; verify actual offered periods. Narrow it with `add_filter('shades_booking_allowed_slots', function () { return array('Before6PM'); });` in your site integration.
+- The archive's business-day rules, age categories, 20-person limit and ID requirements differ from the staging prototype. Update the form to match, or have Shades update its service first. High tables require multiples of four.
+- A signed per-browser session token, honeypot support, 60 requests/minute per server-observed IP, and atomic duplicate locks reduce unwanted submissions. Rate limiting is best effort; use host-level controls for high traffic. Public forms remain publicly usable.
+- Results are saved for 24 hours using salted hashes, the request reference, and a timestamp. Guest details are not saved to WordPress or logged by the plugin. They are transmitted to Shades. Existing hosting/security logging policies still apply.
+- Identical payloads in one browser session are blocked for 24 hours after a submission unless the service definitively rejects them. A successful retry with the same key returns the saved reference. Network errors/malformed responses keep the lock because creation may already have happened. Contact Shades before re-submitting an uncertain request. This cannot guarantee deduplication across browsers or after expiry because the legacy service has no idempotency support.
+- Definitive `Error` responses and `Closed` release the lock. The service's archived HTTP 501 validation responses are mapped to readable HTTP 422 errors.
+- Payment, management endpoints, membership, dynamic price quotes and referral validation are outside this plugin. No live service authentication requirement can be inferred beyond the supplied source.
+- Disabling/deactivating stops forwarding. Deactivation does not delete stored settings; temporary result data expires. Duplicate-lock options are removed by scheduled events (WordPress cron must run).
+
+## Package checks
+
+From the parent `wordpress-plugin` directory:
+
+```sh
+php -l shades-booking-connector/shades-booking-connector.php
+node --check shades-booking-connector/assets/connector.js
+php tests/connector-test.php
+php tests/updater-test.php
+node tests/connector-js-test.cjs
+```
+
+The PHP harness tests validation and mocked service behavior without WordPress or outgoing requests. A real WordPress staging acceptance check is still needed for admin settings, cookies, your form/theme and delivery into the Shades dashboard.

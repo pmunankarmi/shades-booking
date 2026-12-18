@@ -1,0 +1,40 @@
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const { webcrypto } = require('node:crypto');
+const calls = [];
+let next = {ok: true, status: 201, data: {Created: 12345}};
+let listener;
+const context = {
+  window: {}, crypto: webcrypto, Uint8Array, TextEncoder, Error, JSON, Number,
+  WeakSet, Array, Promise,
+  ShadesBookingConfig: {root: 'https://wp.example/wp-json/shades-booking/v1/'},
+  document: {addEventListener(name, fn) { listener = fn; }},
+  fetch: async (url, options) => {
+    calls.push({url, options});
+    if (url.endsWith('/session')) return {ok: true, json: async () => ({token: 'signed-token'})};
+    return {ok: next.ok, status: next.status, json: async () => next.data};
+  }
+};
+vm.createContext(context);
+vm.runInContext(fs.readFileSync(__dirname + '/../shades-booking-connector/assets/connector.js', 'utf8'), context);
+(async () => {
+  const api = context.window.ShadesBooking;
+  assert.equal(typeof listener, 'function');
+  assert.match(api.newKey(), /^[a-f\d-]{16,80}$/i);
+  await assert.rejects(api.create('visit', {}, ''), /submission key/);
+  const result = await api.create('visit', {agreement: true}, 'stable-request-key-001');
+  assert.equal(result.Created, 12345);
+  assert.equal(calls[1].options.headers['Idempotency-Key'], 'stable-request-key-001');
+  assert.equal(calls[1].options.headers['X-Shades-Token'], 'signed-token');
+  assert.equal(calls[1].options.credentials, 'same-origin');
+  assert.equal(JSON.parse(calls[1].options.body).agreement, true);
+  next = {ok: true, status: 200, data: {Result: 'Available'}};
+  assert.equal((await api.availability('stay', {SearchGuests: 2})).Result, 'Available');
+  assert.equal(calls.at(-1).url, 'https://wp.example/wp-json/shades-booking/v1/stay/availability');
+  assert.equal(calls.filter(call => call.url.endsWith('/session')).length, 1);
+  next = {ok: false, status: 422, data: {code: 'booking_rejected', message: 'Date unavailable'}};
+  await assert.rejects(api.create('visit', {}, 'stable-request-key-001'), error => error.status === 422 && error.code === 'booking_rejected');
+  await assert.rejects(api.availability('unknown', {}), /Unknown booking type/);
+  console.log('Passed JavaScript transport checks; no external HTTP calls made.');
+})().catch(error => { console.error(error); process.exitCode = 1; });

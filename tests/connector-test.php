@@ -1,0 +1,164 @@
+<?php
+// Standalone contract tests. All HTTP and storage calls are local stubs.
+define('ABSPATH', __DIR__);
+define('DAY_IN_SECONDS', 86400);
+define('MINUTE_IN_SECONDS', 60);
+class WP_Error {
+    public $code, $message, $data;
+    public function __construct($code, $message, $data = array()) { $this->code=$code; $this->message=$message; $this->data=$data; }
+}
+class WP_REST_Response {
+    public $data, $status, $headers = array();
+    public function __construct($data, $status = 200) { $this->data=$data; $this->status=$status; }
+    public function header($name, $value) { $this->headers[$name]=$value; }
+}
+function add_action(...$args) {}
+function plugin_basename($file) { return 'shades-booking-connector/' . basename($file); }
+function esc_url_raw($value) { return $value; }
+function wp_parse_url($value) { return parse_url($value); }
+function trailingslashit($value) { return rtrim($value,'/') . '/'; }
+function add_settings_error(...$args) { $GLOBALS['setting_error']=true; }
+function add_filter($name,$callback,...$args) { $GLOBALS['filters'][$name]=$callback; }
+function remove_filter($name,$callback,...$args) { unset($GLOBALS['filters'][$name]); }
+function wp_get_environment_type() { return $GLOBALS['environment'] ?? 'production'; }
+function wp_parse_args($a,$b) { return array_merge($b,$a); }
+function get_option($key,$default = false) { return $GLOBALS['options'][$key] ?? $default; }
+function add_option($key,$value,...$args) { if (isset($GLOBALS['options'][$key])) return false; $GLOBALS['options'][$key]=$value; return true; }
+function delete_option($key) { unset($GLOBALS['options'][$key]); }
+function get_transient($key) { return $GLOBALS['transients'][$key] ?? false; }
+function set_transient($key,$value,$ttl) { $GLOBALS['transients'][$key]=$value; }
+function delete_transient($key) { unset($GLOBALS['transients'][$key]); }
+function wp_salt($key) { return 'test-only-'.$key; }
+function wp_date($format) { return '2026-12-15'; }
+function sanitize_text_field($value) { return trim(strip_tags($value)); }
+function is_email($value) { return filter_var($value,FILTER_VALIDATE_EMAIL); }
+function wp_json_encode($value) { return json_encode($value); }
+function is_wp_error($value) { return $value instanceof WP_Error; }
+function apply_filters($name,$value) { return $value; }
+function wp_schedule_single_event(...$args) {}
+function home_url($path) { return 'https://wordpress.example'.$path; }
+function wp_safe_remote_post($url,$args) {
+    $GLOBALS['calls'][]=array($url,$args);
+    if (isset($GLOBALS['filters']['http_request_host_is_external'])) {
+        $host_filter=$GLOBALS['filters']['http_request_host_is_external'];
+        $port_filter=$GLOBALS['filters']['http_allowed_safe_ports'];
+        check($host_filter(false,'127.0.0.1',$url)===true,'local request host allowed');
+        check($host_filter(false,'127.0.0.1','http://127.0.0.1:8088/unrelated')===false,'unrelated loopback URL not granted access');
+        check(in_array(8088,$port_filter(array(80,443),'127.0.0.1',$url),true),'local request port allowed');
+        check(!in_array(8088,$port_filter(array(80,443),'external.example',$url),true),'unrelated host port remains blocked');
+    }
+    return $GLOBALS['upstream'];
+}
+function wp_remote_retrieve_body($response) { return $response['body']; }
+function wp_remote_retrieve_response_code($response) { return $response['status']; }
+require __DIR__.'/../shades-booking-connector/shades-booking-connector.php';
+class Request {
+    private $body, $key, $token;
+    public function __construct($body, $key='test-request-000001', $token='') { $this->body=$body; $this->key=$key; $this->token=$token; }
+    public function get_json_params() { return $this->body; }
+    public function get_body_params() { return array(); }
+    public function get_body() { return json_encode($this->body); }
+    public function get_header($name) { return $name === 'Idempotency-Key' ? $this->key : $this->token; }
+    public function get_route() { return '/shades-booking/v1/visit/create'; }
+}
+$checks=0;
+function check($condition,$message) { global $checks; $checks++; if (!$condition) { fwrite(STDERR,"FAIL: $message\n"); exit(1); } }
+function reset_state() { $GLOBALS['options']=array('shades_booking_connector'=>array('enabled'=>true)); $GLOBALS['transients']=array(); $GLOBALS['calls']=array(); $_COOKIE['shades_booking_session']='test-browser'; }
+reset_state();
+$guest=array('isPrimary'=>true,'forename'=>'Example','surname'=>'Guest','gender'=>'Female','age'=>'30+','phone'=>'+966 500-000-000','email'=>'guest@example.com','ID'=>'1234567890');
+$valid=array('SearchDate'=>'2027-01-07','TimeSlot'=>'Before6PM','Type'=>'false','agreement'=>true,'guests'=>array($guest));
+$out=Shades_Booking_Connector::payload($valid,'visit','create');
+check(!is_wp_error($out),'valid visit accepted');
+check(json_decode($out['GuestData'],true)[0]['phone']==='+966500000000','phone normalized');
+check(!isset($out['agreement']) && !isset($out['guests']) && $out['Type']==='false','only service fields forwarded');
+foreach (array(
+    array('SearchDate'=>'2027-02-30'), array('SearchDate'=>'2026-01-01'), array('TimeSlot'=>'arbitrary'),
+    array('agreement'=>false), array('website'=>'spam'), array('GuestData'=>'not json'),
+    array('guests'=>array()), array('guests'=>array(array_merge($guest,array('age'=>'Under10')))),
+    array('guests'=>array(array_merge($guest,array('email'=>'bad')))),
+    array('guests'=>array(array_merge($guest,array('ID'=>'short')))),
+    array('guests'=>array(array_merge($guest,array('phone'=>'+letters')))),
+    array('guests'=>array($guest,$guest)), array('guests'=>array_fill(0,21,$guest)),
+    array('TimeSlot'=>'HTPS')
+) as $changes) check(is_wp_error(Shades_Booking_Connector::payload(array_merge($valid,$changes),'visit','create')),'invalid payload rejected: '.json_encode(array_keys($changes)));
+$availability=array('SearchDate'=>'2027-01-07','SearchGuests'=>2);
+check(!is_wp_error(Shades_Booking_Connector::payload($availability,'visit','availability')),'availability accepted');
+check(is_wp_error(Shades_Booking_Connector::payload(array_merge($availability,array('SearchGuests'=>0)),'visit','availability')),'zero availability guests rejected');
+$stay=array_merge($valid,array('SearchDateStart'=>'2027-01-07','SearchDateEnd'=>'2027-01-08','SearchType'=>'chalet-1'));
+check(!is_wp_error(Shades_Booking_Connector::payload($stay,'stay','create')),'valid stay accepted');
+check(is_wp_error(Shades_Booking_Connector::payload(array_merge($stay,array('SearchDateEnd'=>'2027-01-07')),'stay','create')),'zero-night stay rejected');
+$GLOBALS['upstream']=array('status'=>200,'body'=>'{"Created":12345}');
+$r=Shades_Booking_Connector::handle(new Request($valid),'visit','create');
+check($r instanceof WP_REST_Response && $r->data['Created']===12345 && $r->status===201,'booking reference returned');
+check($GLOBALS['calls'][0][0]==='https://service.shadesbeach.com/Bookings/Requests/CreateVisit.php','correct endpoint');
+check($GLOBALS['calls'][0][1]['redirection']===0 && is_array($GLOBALS['calls'][0][1]['body']),'form encoding and no redirects');
+$replay=Shades_Booking_Connector::handle(new Request($valid),'visit','create');
+check($replay->data['Created']===12345 && count($GLOBALS['calls'])===1,'same key replay returns saved reference without resubmission');
+$duplicate=Shades_Booking_Connector::handle(new Request($valid,'another-request-001'),'visit','create');
+check(is_wp_error($duplicate) && count($GLOBALS['calls'])===1,'new key cannot bypass identical payload lock');
+$changed=$valid; $changed['SearchDate']='2027-01-08';
+check(is_wp_error(Shades_Booking_Connector::handle(new Request($changed),'visit','create')),'key cannot be reused for changed details');
+reset_state();
+$GLOBALS['upstream']=new WP_Error('timeout','Timed out');
+$r=Shades_Booking_Connector::handle(new Request($valid),'visit','create');
+check(is_wp_error($r) && $r->code==='service_unreachable','timeout is uncertain failure');
+$GLOBALS['upstream']=array('status'=>200,'body'=>'{"Created":999}');
+$r=Shades_Booking_Connector::handle(new Request($valid),'visit','create');
+check(is_wp_error($r) && count($GLOBALS['calls'])===1,'timeout retry does not duplicate');
+reset_state();
+$GLOBALS['upstream']=array('status'=>501,'body'=>'{"Error":["Date unavailable"]}');
+$r=Shades_Booking_Connector::handle(new Request($valid),'visit','create');
+check(is_wp_error($r) && $r->data['status']===422,'legacy 501 validation mapped');
+$GLOBALS['upstream']=array('status'=>200,'body'=>'{"Created":123}');
+check(Shades_Booking_Connector::handle(new Request($valid),'visit','create') instanceof WP_REST_Response,'definitive rejection permits corrected retry');
+reset_state();
+$GLOBALS['upstream']=array('status'=>200,'body'=>'{"Result":"Closed"}');
+check(Shades_Booking_Connector::handle(new Request($valid),'visit','create')->code==='closed','closed creation rejected');
+$GLOBALS['upstream']=array('status'=>200,'body'=>'{"Result":"Available"}');
+$r=Shades_Booking_Connector::handle(new Request($availability),'visit','availability');
+check($r->data['Result']==='Available','availability passes through');
+$GLOBALS['upstream']=array('status'=>200,'body'=>'<html>Oops</html>');
+check(is_wp_error(Shades_Booking_Connector::handle(new Request($valid),'visit','create')),'malformed response never becomes success');
+reset_state();
+check(Shades_Booking_Connector::permission(new Request($valid))->code==='session','missing signed session rejected');
+$value='example-session.'.(time()+3600);
+$_COOKIE['shades_booking_session']=$value.'.'.hash_hmac('sha256',$value,wp_salt('nonce'));
+$token=hash_hmac('sha256',$_COOKIE['shades_booking_session'],wp_salt('auth'));
+check(Shades_Booking_Connector::permission(new Request($valid,'test-request-000001',$token))===true,'valid signed session allowed');
+for ($i=1;$i<60;$i++) Shades_Booking_Connector::permission(new Request($valid,'test-request-000001',$token));
+check(Shades_Booking_Connector::permission(new Request($valid,'test-request-000001',$token))->code==='rate','rate limit enforced');
+$GLOBALS['options']['shades_booking_connector']['enabled']=false;
+check(Shades_Booking_Connector::permission(new Request($valid))->code==='disabled','disabled connection rejects');
+$r=Shades_Booking_Connector::no_cache(new WP_REST_Response(array()),null,new Request(array()));
+check($r->headers['Cache-Control']==='no-store, private','REST responses not cacheable');
+define('SHADES_BOOKING_LOCAL_TEST', true);
+check(Shades_Booking_Connector::local_test()===false,'local constant alone cannot enable local exception in production');
+check(Shades_Booking_Connector::options()['base']==='https://service.shadesbeach.com/','production base preserved');
+$GLOBALS['environment']='local';
+reset_state();
+$GLOBALS['options']['shades_booking_connector']['base']='https://service.shadesbeach.com/';
+check(Shades_Booking_Connector::options()['base']==='http://127.0.0.1:8088/ShadesBeach_Private/','local mode overrides saved live base');
+$GLOBALS['upstream']=array('status'=>200,'body'=>'{"Result":"Available"}');
+$r=Shades_Booking_Connector::handle(new Request($availability),'visit','availability');
+check($r instanceof WP_REST_Response,'local mode request succeeds');
+check($GLOBALS['calls'][0][0]==='http://127.0.0.1:8088/ShadesBeach_Private/Bookings/Requests/GetVisitAvailabilityForDate.php','local endpoint pinned');
+check(!isset($GLOBALS['filters']['http_request_host_is_external']) && !isset($GLOBALS['filters']['http_allowed_safe_ports']),'local HTTP exceptions removed after request');
+$settings=Shades_Booking_Connector::sanitize_settings(array('enabled'=>1,'target'=>'staging','base'=>'https://service.shades.orionstaging.dev/'));
+check($settings['target']==='staging' && $settings['base']==='https://service.shades.orionstaging.dev/','staging service editable from settings');
+$GLOBALS['options']['shades_booking_connector']=$settings;
+check(!Shades_Booking_Connector::local_test(),'staging selection disables loopback exceptions');
+$r=Shades_Booking_Connector::handle(new Request($availability),'visit','availability');
+check($GLOBALS['calls'][1][0]==='https://service.shades.orionstaging.dev/Bookings/Requests/GetVisitAvailabilityForDate.php','staging target uses configured service');
+$invalid=Shades_Booking_Connector::sanitize_settings(array('enabled'=>1,'target'=>'live','base'=>'http://external.example/'));
+check($invalid===$settings,'invalid URL preserves the previous destination');
+$GLOBALS['environment']='production';
+$invalid=Shades_Booking_Connector::sanitize_settings(array('enabled'=>1,'target'=>'local','base'=>'http://127.0.0.1/'));
+check($invalid===$settings,'local destination cannot be enabled in production');
+reset_state();
+$GLOBALS['options']['shades_booking_connector']=array('enabled'=>true,'target'=>'staging','base'=>'https://service.shades.orionstaging.dev/');
+$GLOBALS['upstream']=array('status'=>200,'body'=>'{"Created":11}');
+check(Shades_Booking_Connector::handle(new Request($valid),'visit','create')->data['Created']===11,'staging booking saved in isolated cache');
+$GLOBALS['options']['shades_booking_connector']=array('enabled'=>true,'target'=>'live','base'=>'https://service.shadesbeach.com/');
+$GLOBALS['upstream']=array('status'=>200,'body'=>'{"Created":22}');
+check(Shades_Booking_Connector::handle(new Request($valid),'visit','create')->data['Created']===22 && count($GLOBALS['calls'])===2,'destination change never replays another service reference');
+echo "Passed $checks checks; no external HTTP calls made.\n";

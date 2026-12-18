@@ -1,0 +1,42 @@
+<!-- Add this markup to your custom page template or HTML form component.
+     Confirm offered time slots and the terms URL before publishing.
+     Example is for ONE guest. For more guests, repeat the guest fields with
+     guests[1], guests[2], etc., and isPrimary=0. Contact fields are required
+     for every guest by the supplied legacy backend. -->
+<form id="shades-visit" method="post" data-shades-booking="visit">
+  <label>Visit date <input type="date" name="SearchDate" required></label>
+  <label>Visit period
+    <select name="TimeSlot" required>
+      <option value="">Select a period</option>
+      <option value="Before6PM">Before 6 PM</option>
+      <option value="After6PM_NoDinner">After 6 PM — without dinner</option>
+      <option value="After6PM_Dinner">After 6 PM — with dinner</option>
+    </select>
+  </label>
+  <input type="hidden" name="Type" value="false">
+  <fieldset>
+    <legend>Primary guest</legend>
+    <input type="hidden" name="guests[0][isPrimary]" value="1">
+    <label>First name <input name="guests[0][forename]" autocomplete="given-name" required></label>
+    <label>Last name <input name="guests[0][surname]" autocomplete="family-name" required></label>
+    <label>Gender
+      <select name="guests[0][gender]" required>
+        <option value="">Select gender</option>
+        <option value="Female">Female</option><option value="Male">Male</option>
+      </select>
+    </label>
+    <label>Age group
+      <select name="guests[0][age]" required>
+        <option value="">Select age group</option>
+        <option value="19-30">19–30</option><option value="30+">30+</option>
+      </select>
+    </label>
+    <label>Mobile number <input type="tel" name="guests[0][phone]" autocomplete="tel" required></label>
+    <label>Email <input type="email" name="guests[0][email]" autocomplete="email" required></label>
+    <label>ID number <input name="guests[0][ID]" minlength="10" maxlength="10" required></label>
+  </fieldset>
+  <div hidden aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+  <label><input type="checkbox" name="agreement" value="1" required> I agree to the <a href="/terms/">booking terms</a>.</label>
+  <button type="submit">Submit booking request</button>
+  <p data-shades-result role="status" aria-live="polite"></p>
+</form>
