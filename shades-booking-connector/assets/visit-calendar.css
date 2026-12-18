@@ -1,0 +1,21 @@
+.shades-visit-calendar { border-top:1px solid #ddd; padding-top:20px; margin-top:20px; }
+.shades-visit-calendar .cal-h { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.shades-visit-calendar .cal-h button { min-width:40px; min-height:40px; font-size:24px; }
+.shades-visit-calendar .cal-dow,.shades-visit-calendar .cal-g { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; }
+.shades-visit-calendar .cal-dow { text-align:center; margin:12px 0 6px; font-size:12px; }
+.shades-visit-calendar .cal-d { min-width:0; min-height:40px; padding:8px 2px; border:1px solid #ddd; border-radius:10px; background:#fff; color:#172536; }
+.shades-visit-calendar .cal-d.av { background:#d8f3ec; border-color:#52b9aa; cursor:pointer; }
+.shades-visit-calendar .cal-d.sel { background:#173b37; border-color:#173b37; color:white; }
+.shades-visit-calendar .cal-d.unavailable { background:#ffe9cd; border-color:#e1c397; color:#714a22; }
+.shades-visit-calendar .cal-d.closed { background:#eaecef; color:#59616a; }
+.shades-visit-calendar .cal-d.loading,.shades-visit-calendar .cal-d.error,.shades-visit-calendar .cal-d.needsguests { background:#f4f5f6; color:#899099; border-style:dashed; }
+.shades-visit-calendar .cal-d.off { opacity:.35; background:#f4f5f6; }
+.shades-visit-calendar .cal-d.empty { border:0; background:transparent; }
+.shades-visit-calendar .cal-d:disabled { cursor:not-allowed; opacity:1; }
+.shades-visit-calendar .cal-d.off:disabled { opacity:.35; }
+.shades-calendar-status { font-size:13px; min-height:20px; margin:10px 0; }
+.shades-visit-calendar .cal-legend { display:flex; flex-wrap:wrap; gap:12px; font-size:12px; margin:14px 0; }
+.shades-visit-calendar .cal-legend i { display:inline-block; width:8px; height:8px; border-radius:50%; background:#52b9aa; margin-inline-end:5px; }
+.shades-visit-calendar .cal-legend .sold { background:#d3a76b; }
+.shades-visit-calendar .cal-legend .c { background:#899099; }
+.shades-visit-calendar .cal-legend .unknown { background:#ddd; }

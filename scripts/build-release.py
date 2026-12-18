@@ -20,7 +20,7 @@ out.mkdir(exist_ok=True)
 target = out / 'shades-booking-connector.zip'
 with ZipFile(target, 'w', ZIP_DEFLATED) as archive:
     for file in sorted(source.rglob('*')):
-        if file.is_file() and file.suffix in ('.php', '.js', '.html', '.md', '.txt'):
+        if file.is_file() and file.suffix in ('.php', '.js', '.css', '.html', '.md', '.txt'):
             archive.write(file, file.relative_to(root))
 with ZipFile(target) as archive:
     assert archive.testzip() is None

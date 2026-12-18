@@ -1,5 +1,10 @@
-Correct the staging API base preset to `https://service.shades.orionstaging.dev/api/`, matching the service-only deployment gateway. Previously the root-domain preset returned 404 for booking endpoints.
+Connect visit calendars to the selected booking service's date availability.
 
-Existing saved URLs are preserved: administrators should select Staging again or enter the full `/api/` URL and save. Live and Local defaults remain unchanged.
+- Adds `ShadesVisitCalendar`, an inline calendar widget, and the `visit/calendar` WordPress REST route.
+- Checks actual service results for each displayed date and current guest count, including special openings/closures rather than assuming a weekday schedule.
+- Refreshes after guest-count or month changes; ignores older responses and clears selections that no longer fit the group.
+- Shows Available, Sold out, Closed, checking and retry states. Unverified dates cannot be selected.
+- Checks up to seven dates per batch, limits browser concurrency to two, and caches results for 30 seconds by service/date/guest count.
+- Clears visit capacity caches after successful submissions. Review and creation retain fresh service checks.
 
-The WordPress form reached the staging availability endpoint successfully. The service returned `Unavailable` for the dates checked, so no staging reservation was created.
+Verified in the local WordPress form against the configured staging service, including changing one guest to two guests and navigating months. Staging currently returns Sold out/Closed for the displayed dates. No reservation was created during this availability test.

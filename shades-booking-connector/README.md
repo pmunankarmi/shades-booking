@@ -1,4 +1,4 @@
-# Shades Booking Connector 1.1.2
+# Shades Booking Connector 1.2.0
 
 Connects an existing custom WordPress form to the Shades reservation service. Supports visit/stay availability and creation. The service saves requests in its existing dashboard and handles its receipt email. A reference means request received, not approved or paid.
 
@@ -73,6 +73,28 @@ const result = await ShadesBooking.create('visit', payload, submissionKey);
 
 Availability alone does not reserve capacity. Creation rechecks through the backend. Errors reject the promise with a readable `message`, and API errors also provide `status` and `code`.
 
+## Service-backed visit calendar
+
+The plugin supplies `window.ShadesVisitCalendar`, its CSS and the `ShadesBooking.calendar(dates, guests)` API. Mount the calendar after the plugin scripts load:
+
+```js
+const calendar = new ShadesVisitCalendar(document.querySelector('#visit-calendar'), {
+  guests: 2,
+  selected: null,
+  onSelect(date) { /* Save the chosen date in your form. */ },
+  onInvalidSelection(date, status) { /* Clear a saved date that no longer fits. */ },
+  onUpdate(calendar) { /* Continue only when calendar.isAvailable(selectedDate). */ }
+});
+// When the guest picker changes:
+calendar.setGuests(newGuestCount);
+// Before removing or replacing the containing form:
+calendar.destroy();
+```
+
+The visible month is checked against the selected service for the current guest count. The calendar does not infer open dates from a local weekday rule. Dates are disabled until confirmed Available; Sold out, Closed and failed checks are distinct. No guests means no calendar requests. Guest changes immediately disable unverified selections, debounce for 350 ms, and ignore responses for an older guest count/month. A selected date is cleared if the service rejects it for the new count. Failed checks offer a retry.
+
+The WordPress `POST visit/calendar` route accepts `Dates` (1–7 ISO dates) and `SearchGuests` (1–20), then calls the service's single-date availability endpoint. Results are cached for 30 seconds per service/date/guest count. The browser queues at most two batches concurrently and deduplicates identical requests. A service failure leaves dates unverified instead of available. A successful visit request clears the chosen date's server capacity cache and the browser cache. Review and final creation still perform their own fresh checks; a calendar result does not reserve capacity.
+
 The staging prototype's `SHADES_API` also includes pricing, login and referral functions. This plugin does not silently replace that adapter: remove its mock submission/availability calls and wire the two supported operations to `ShadesBooking`. A complete switch away from mock mode requires real pricing and referral support from the deployed service.
 
 ## Routes
@@ -83,6 +105,7 @@ Same-origin routes under `/wp-json/shades-booking/v1/`:
 | --- | --- | --- |
 | `session` | GET | Returns CSRF token; sets signed HttpOnly browser cookie |
 | `visit/availability` | POST | `SearchDate`, `SearchGuests` |
+| `visit/calendar` | POST | `Dates` array (maximum 7), `SearchGuests` |
 | `stay/availability` | POST | `SearchDateStart`, `SearchDateEnd`, `SearchType`, `SearchGuests` |
 | `visit/create` | POST | Visit fields, guests, agreement |
 | `stay/create` | POST | Stay fields, guests, agreement |
@@ -113,6 +136,7 @@ node --check shades-booking-connector/assets/connector.js
 php tests/connector-test.php
 php tests/updater-test.php
 node tests/connector-js-test.cjs
+node tests/calendar-test.cjs
 ```
 
 The PHP harness tests validation and mocked service behavior without WordPress or outgoing requests. A real WordPress staging acceptance check is still needed for admin settings, cookies, your form/theme and delivery into the Shades dashboard.

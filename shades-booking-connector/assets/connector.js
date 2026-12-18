@@ -81,9 +81,13 @@
   }
   window.ShadesBooking = {
     availability: (kind, payload) => request(kind, 'availability', payload),
+    calendar: (dates, guests) => request('visit', 'calendar', {Dates: dates, SearchGuests: guests}),
     create: (kind, payload, key) => {
       if (!key) return Promise.reject(new Error('Supply a stable unique submission key. Use ShadesBooking.newKey() once per booking.'));
-      return request(kind, 'create', payload, key);
+      return request(kind, 'create', payload, key).then(result => {
+        if (result.Created && window.ShadesVisitCalendar) window.ShadesVisitCalendar.clearCache();
+        return result;
+      });
     },
     newKey,
     formPayload

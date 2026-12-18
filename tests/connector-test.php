@@ -6,11 +6,14 @@ define('MINUTE_IN_SECONDS', 60);
 class WP_Error {
     public $code, $message, $data;
     public function __construct($code, $message, $data = array()) { $this->code=$code; $this->message=$message; $this->data=$data; }
+    public function get_error_code() { return $this->code; }
+    public function get_error_message() { return $this->message; }
 }
 class WP_REST_Response {
     public $data, $status, $headers = array();
     public function __construct($data, $status = 200) { $this->data=$data; $this->status=$status; }
     public function header($name, $value) { $this->headers[$name]=$value; }
+    public function get_data() { return $this->data; }
 }
 function add_action(...$args) {}
 function plugin_basename($file) { return 'shades-booking-connector/' . basename($file); }
@@ -60,6 +63,13 @@ class Request {
     public function get_body() { return json_encode($this->body); }
     public function get_header($name) { return $name === 'Idempotency-Key' ? $this->key : $this->token; }
     public function get_route() { return '/shades-booking/v1/visit/create'; }
+}
+class WP_REST_Request {
+    private $params;
+    public function __construct($method) {}
+    public function set_body_params($params) { $this->params=$params; }
+    public function get_json_params() { return null; }
+    public function get_body_params() { return $this->params; }
 }
 $checks=0;
 function check($condition,$message) { global $checks; $checks++; if (!$condition) { fwrite(STDERR,"FAIL: $message\n"); exit(1); } }
@@ -161,4 +171,33 @@ check(Shades_Booking_Connector::handle(new Request($valid),'visit','create')->da
 $GLOBALS['options']['shades_booking_connector']=array('enabled'=>true,'target'=>'live','base'=>'https://service.shadesbeach.com/');
 $GLOBALS['upstream']=array('status'=>200,'body'=>'{"Created":22}');
 check(Shades_Booking_Connector::handle(new Request($valid),'visit','create')->data['Created']===22 && count($GLOBALS['calls'])===2,'destination change never replays another service reference');
+reset_state();
+$GLOBALS['upstream']=array('status'=>200,'body'=>'{"Result":"Available"}');
+$calendar=array('Dates'=>array('2027-01-07','2027-01-08'),'SearchGuests'=>1);
+$result=Shades_Booking_Connector::calendar(new Request($calendar));
+check($result->data['Dates']['2027-01-07']==='Available' && count($GLOBALS['calls'])===2,'calendar calls service for each distinct date');
+Shades_Booking_Connector::calendar(new Request($calendar));
+check(count($GLOBALS['calls'])===2,'repeated month checks use short server cache');
+Shades_Booking_Connector::calendar(new Request(array_merge($calendar,array('SearchGuests'=>2))));
+check(count($GLOBALS['calls'])===4 && $GLOBALS['calls'][2][1]['body']['SearchGuests']===2,'guest-count change rechecks capacity for the new group');
+$GLOBALS['options']['shades_booking_connector']=array('target'=>'staging','enabled'=>true,'base'=>'https://service.shades.orionstaging.dev/api/');
+Shades_Booking_Connector::calendar(new Request($calendar));
+check(count($GLOBALS['calls'])===6,'calendar cache is isolated by service URL');
+foreach (array(array('Dates'=>array_fill(0,8,'2027-01-07')),array('SearchGuests'=>0),array('SearchGuests'=>21),array('Dates'=>array('2027-01-07','not-a-date'))) as $change) {
+    check(is_wp_error(Shades_Booking_Connector::calendar(new Request(array_merge($calendar,$change)))),'invalid batch rejected before service requests');
+}
+check(count($GLOBALS['calls'])===6,'invalid batch never partially reaches service');
+reset_state();
+$GLOBALS['upstream']=array('status'=>501,'body'=>'{"Error":["Invalid day of week."]}');
+check(Shades_Booking_Connector::calendar(new Request($calendar))->data['Dates']['2027-01-07']==='Closed','legacy weekday closure is shown as closed');
+reset_state();
+$GLOBALS['upstream']=new WP_Error('timeout','Timed out');
+$result=Shades_Booking_Connector::calendar(new Request($calendar));
+check($result->data['Dates']===array('2027-01-07'=>'Error','2027-01-08'=>'Error') && count($GLOBALS['calls'])===1,'service failure leaves dates unverified and stops the failing batch');
+$GLOBALS['upstream']=array('status'=>200,'body'=>'{"Result":"Available"}');
+check(Shades_Booking_Connector::calendar(new Request($calendar))->data['Dates']['2027-01-07']==='Available' && count($GLOBALS['calls'])===3,'failed calendar checks are not cached');
+$GLOBALS['upstream']=array('status'=>200,'body'=>'{"Created":33}');
+Shades_Booking_Connector::handle(new Request($valid),'visit','create');
+$GLOBALS['upstream']=array('status'=>200,'body'=>'{"Result":"Unavailable"}');
+check(Shades_Booking_Connector::calendar(new Request($calendar))->data['Dates']['2027-01-07']==='Unavailable','successful booking invalidates capacity cache');
 echo "Passed $checks checks; no external HTTP calls made.\n";

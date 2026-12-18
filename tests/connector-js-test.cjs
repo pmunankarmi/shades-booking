@@ -36,6 +36,11 @@ vm.runInContext(fs.readFileSync(__dirname + '/../shades-booking-connector/assets
   next = {ok: false, status: 422, data: {code: 'booking_rejected', message: 'Date unavailable'}};
   await assert.rejects(api.create('visit', {}, 'stable-request-key-001'), error => error.status === 422 && error.code === 'booking_rejected');
   await assert.rejects(api.availability('unknown', {}), /Unknown booking type/);
+  next = {ok:true,status:200,data:{SearchGuests:2,Dates:{'2027-01-07':'Unavailable'}}};
+  const calendar=await api.calendar(['2027-01-07'],2);
+  assert.equal(calendar.Dates['2027-01-07'],'Unavailable');
+  assert.equal(calls.at(-1).url,'https://wp.example/wp-json/shades-booking/v1/visit/calendar');
+  assert.equal(JSON.parse(calls.at(-1).options.body).SearchGuests,2);
   // Native custom-form submission must also work on HTTP Local app domains.
   context.crypto = {getRandomValues: bytes => webcrypto.getRandomValues(bytes)};
   context.CustomEvent = class { constructor(name, options) { this.type = name; this.detail = options.detail; } };

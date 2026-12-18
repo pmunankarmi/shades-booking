@@ -11,6 +11,10 @@ Download `shades-booking-connector.zip` from [Releases](https://github.com/pmuna
 
 The plugin appends the request endpoint path. Example: `Bookings/Requests/CreateVisit.php`. See [form integration and settings](shades-booking-connector/README.md) and the [example HTML form](shades-booking-connector/example-visit-form.html).
 
+## Calendar availability
+
+The plugin provides `ShadesVisitCalendar` and a batched `visit/calendar` route. The calendar reads the selected service for each displayed date and current guest count, refreshes on count/month changes, and never enables dates before verification. See the [calendar integration](shades-booking-connector/README.md#service-backed-visit-calendar).
+
 ## Update from WordPress Admin
 
 When a newer stable release is published, use **Plugins → Update now**. Use **Settings → Shades Booking → Check for plugin updates** for a manual refresh. No GitHub token is needed for this public repository.
@@ -21,6 +25,7 @@ When a newer stable release is published, use **Plugins → Update now**. Use **
 php tests/connector-test.php
 php tests/updater-test.php
 node tests/connector-js-test.cjs
+node tests/calendar-test.cjs
 python3 scripts/build-release.py
 ```
 

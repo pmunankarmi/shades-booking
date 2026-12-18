@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Shades Booking Connector
  * Description: Connect custom WordPress forms to the existing Shades reservation service.
- * Version: 1.1.2
+ * Version: 1.2.0
  * Plugin URI: https://github.com/pmunankarmi/shades-booking
  * Update URI: https://github.com/pmunankarmi/shades-booking
  * Requires at least: 6.0
@@ -13,7 +13,7 @@
 defined('ABSPATH') || exit;
 
 final class Shades_Booking_Connector {
-    const VERSION = '1.1.2';
+    const VERSION = '1.2.0';
     const OPTION = 'shades_booking_connector';
     const NS = 'shades-booking/v1';
     const BASE = 'https://service.shadesbeach.com/';
@@ -106,10 +106,13 @@ final class Shades_Booking_Connector {
     public static function assets() {
         wp_enqueue_script('shades-booking-connector', plugins_url('assets/connector.js', __FILE__), array(), self::VERSION, true);
         wp_localize_script('shades-booking-connector', 'ShadesBookingConfig', array('root' => esc_url_raw(rest_url(self::NS . '/'))));
+        wp_enqueue_script('shades-visit-calendar', plugins_url('assets/visit-calendar.js', __FILE__), array('shades-booking-connector'), self::VERSION, true);
+        wp_enqueue_style('shades-visit-calendar', plugins_url('assets/visit-calendar.css', __FILE__), array(), self::VERSION);
     }
 
     public static function routes() {
         register_rest_route(self::NS, '/session', array('methods' => 'GET', 'callback' => array(__CLASS__, 'session'), 'permission_callback' => '__return_true'));
+        register_rest_route(self::NS, '/visit/calendar', array('methods'=>'POST', 'permission_callback'=>array(__CLASS__, 'permission'), 'callback'=>array(__CLASS__, 'calendar')));
         foreach (array('visit', 'stay') as $kind) {
             foreach (array('availability', 'create') as $action) {
                 register_rest_route(self::NS, '/' . $kind . '/' . $action, array(
@@ -162,6 +165,44 @@ final class Shades_Booking_Connector {
         if (!is_string($value)) { return false; }
         $d = DateTime::createFromFormat('!Y-m-d', $value);
         return $d && $d->format('Y-m-d') === $value;
+    }
+
+    private static function calendar_key($date, $guests) {
+        return 'shades_calendar_' . hash('sha256', self::options()['base'] . '|' . $date . '|' . $guests);
+    }
+
+    public static function calendar($request) {
+        $data = $request->get_json_params();
+        if (!is_array($data)) { $data = $request->get_body_params(); }
+        $dates = $data['Dates'] ?? null;
+        $guests = filter_var($data['SearchGuests'] ?? null, FILTER_VALIDATE_INT);
+        if (!is_array($dates) || count($dates) < 1 || count($dates) > 7 || $guests === false || $guests < 1 || $guests > 20) {
+            return self::invalid('Calendar requests require 1–7 dates and 1–20 guests.');
+        }
+        foreach ($dates as $date) {
+            if (!self::date_valid($date) || $date < wp_date('Y-m-d')) { return self::invalid('Choose valid current or future calendar dates.'); }
+        }
+        $results = array(); $unreachable = false;
+        foreach (array_unique($dates) as $date) {
+            $key = self::calendar_key($date, $guests);
+            $cached = get_transient($key);
+            if (in_array($cached, array('Available', 'Unavailable', 'Closed'), true)) { $results[$date] = $cached; continue; }
+            if ($unreachable) { $results[$date] = 'Error'; continue; }
+            $subrequest = new WP_REST_Request('POST');
+            $subrequest->set_body_params(array('SearchDate'=>$date, 'SearchGuests'=>$guests));
+            $result = self::handle($subrequest, 'visit', 'availability');
+            if (is_wp_error($result)) {
+                // The archived service uses HTTP 501 for its weekday closure rule.
+                if ($result->get_error_code() === 'booking_rejected' && strtolower(trim($result->get_error_message())) === 'invalid day of week.') {
+                    $results[$date] = 'Closed'; set_transient($key, 'Closed', 30);
+                } else { $results[$date] = 'Error'; $unreachable = true; }
+                continue;
+            }
+            $response = $result->get_data();
+            $results[$date] = $response['Result'];
+            set_transient($key, $response['Result'], 30);
+        }
+        return new WP_REST_Response(array('Dates'=>$results, 'SearchGuests'=>$guests, 'CacheSeconds'=>30));
     }
 
     public static function payload($data, $kind, $action) {
@@ -255,7 +296,7 @@ final class Shades_Booking_Connector {
         }
         try {
         $response = wp_safe_remote_post($url, array(
-            'timeout' => 30, 'redirection' => 0, 'limit_response_size' => 65536,
+            'timeout' => $action === 'availability' ? 8 : 30, 'redirection' => 0, 'limit_response_size' => 65536,
             'user-agent' => 'ShadesBookingConnector/' . self::VERSION . '; ' . home_url('/'),
             'headers' => array('Accept' => 'application/json'), 'body' => $payload,
         ));
@@ -278,6 +319,9 @@ final class Shades_Booking_Connector {
         if ($status >= 200 && $status < 300 && is_array($body)) {
             if ($action === 'availability' && in_array($body['Result'] ?? '', array('Available', 'Unavailable', 'Closed'), true)) { return new WP_REST_Response(array('Result' => $body['Result'])); }
             if ($action === 'create' && isset($body['Created']) && filter_var($body['Created'], FILTER_VALIDATE_INT) && (int) $body['Created'] > 0) {
+                if ($kind === 'visit') {
+                    for ($count = 1; $count <= 20; $count++) { delete_transient(self::calendar_key($payload['SearchDate'], $count)); }
+                }
                 set_transient($cache, array('hash' => $hash, 'reference' => (int) $body['Created']), DAY_IN_SECONDS);
                 return new WP_REST_Response(array('Created' => (int) $body['Created']), 201);
             }

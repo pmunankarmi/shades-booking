@@ -19,7 +19,9 @@ jobs:
       - name: JavaScript behavior
         run: |
           node --check shades-booking-connector/assets/connector.js
+          node --check shades-booking-connector/assets/visit-calendar.js
           node tests/connector-js-test.cjs
+          node tests/calendar-test.cjs
       - name: Build package
         run: python3 scripts/build-release.py
   release:
