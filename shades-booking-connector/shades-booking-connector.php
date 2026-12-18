@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Shades Booking Connector
  * Description: Connect custom WordPress forms to the existing Shades reservation service.
- * Version: 1.1.0
+ * Version: 1.1.1
  * Plugin URI: https://github.com/pmunankarmi/shades-booking
  * Update URI: https://github.com/pmunankarmi/shades-booking
  * Requires at least: 6.0
@@ -13,7 +13,7 @@
 defined('ABSPATH') || exit;
 
 final class Shades_Booking_Connector {
-    const VERSION = '1.1.0';
+    const VERSION = '1.1.1';
     const OPTION = 'shades_booking_connector';
     const NS = 'shades-booking/v1';
     const BASE = 'https://service.shadesbeach.com/';
@@ -94,8 +94,8 @@ final class Shades_Booking_Connector {
         <?php endforeach; ?></select><p class="description">Choose Staging for testing; choose Live when ready to accept real reservations. Selecting a destination fills its default URL below. Save Changes applies it.</p></td></tr>
         <tr><th><label for="shades-base">Service base URL</label></th><td><input id="shades-base" class="regular-text" type="url" required name="<?php echo esc_attr(self::OPTION); ?>[base]" value="<?php echo esc_attr($o['base']); ?>"></td></tr></table>
         <?php submit_button(); ?></form>
-        <script>document.getElementById('shades-target').addEventListener('change',function(){document.getElementById('shades-base').value=this.options[this.selectedIndex].dataset.url;});</script>
-        <p><strong>Visit POST endpoint:</strong> <code><?php echo esc_html($o['base'] . 'Bookings/Requests/CreateVisit.php'); ?></code></p>
+        <script>document.addEventListener('DOMContentLoaded',function(){var target=document.getElementById('shades-target'),base=document.getElementById('shades-base'),endpoint=document.getElementById('shades-endpoint');function preview(){endpoint.textContent=base.value.replace(/\/+$/,'')+'/Bookings/Requests/CreateVisit.php';}target.addEventListener('change',function(){base.value=this.options[this.selectedIndex].dataset.url;preview();});base.addEventListener('input',preview);});</script>
+        <p><strong>Visit POST endpoint (after saving):</strong> <code id="shades-endpoint"><?php echo esc_html($o['base'] . 'Bookings/Requests/CreateVisit.php'); ?></code></p>
         <h2>Plugin updates</h2><p>Installed version: <strong><?php echo esc_html(self::VERSION); ?></strong>. Updates come from published releases in <a href="https://github.com/pmunankarmi/shades-booking" target="_blank" rel="noopener">pmunankarmi/shades-booking</a>.</p>
         <?php if (current_user_can('update_plugins')) : ?><p><a class="button" href="<?php echo esc_url(Shades_Booking_GitHub_Updater::check_url()); ?>">Check for plugin updates</a></p><?php endif; ?>
         <p>Add <code>data-shades-booking="visit"</code> or <code>data-shades-booking="stay"</code> to your form. Include <code>data-shades-result</code> for status messages. See the included README and example form.</p>

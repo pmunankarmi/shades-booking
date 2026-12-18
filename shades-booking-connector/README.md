@@ -1,4 +1,4 @@
-# Shades Booking Connector 1.1.0
+# Shades Booking Connector 1.1.1
 
 Connects an existing custom WordPress form to the Shades reservation service. Supports visit/stay availability and creation. The service saves requests in its existing dashboard and handles its receipt email. A reference means request received, not approved or paid.
 

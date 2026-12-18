@@ -36,5 +36,19 @@ vm.runInContext(fs.readFileSync(__dirname + '/../shades-booking-connector/assets
   next = {ok: false, status: 422, data: {code: 'booking_rejected', message: 'Date unavailable'}};
   await assert.rejects(api.create('visit', {}, 'stable-request-key-001'), error => error.status === 422 && error.code === 'booking_rejected');
   await assert.rejects(api.availability('unknown', {}), /Unknown booking type/);
+  // Native custom-form submission must also work on HTTP Local app domains.
+  context.crypto = {getRandomValues: bytes => webcrypto.getRandomValues(bytes)};
+  context.CustomEvent = class { constructor(name, options) { this.type = name; this.detail = options.detail; } };
+  context.FormData = class { constructor() { return [['SearchDate','2027-01-07'],['TimeSlot','Before6PM'],['GuestData','[]'],['agreement','1']]; } };
+  const output = {setAttribute() {}, textContent:''};
+  const form = {dataset:{shadesBooking:'visit'}, matches:() => true, reportValidity:() => true,
+    querySelector:() => output, querySelectorAll:() => [], setAttribute() {}, removeAttribute() {}, dispatchEvent() {}};
+  next = {ok:false,status:502,data:{code:'uncertain',message:'Please check before retrying'}};
+  await listener({target:form,preventDefault() {}});
+  const firstKey=calls.at(-1).options.headers['Idempotency-Key'];
+  assert.match(firstKey,/^[a-f\d-]{16,80}$/i);
+  await listener({target:form,preventDefault() {}});
+  assert.equal(calls.at(-1).options.headers['Idempotency-Key'],firstKey);
+  assert.equal(output.textContent,'Please check before retrying');
   console.log('Passed JavaScript transport checks; no external HTTP calls made.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

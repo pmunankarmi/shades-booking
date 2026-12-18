@@ -10,6 +10,9 @@ root = Path(__file__).resolve().parent.parent
 source = root / 'shades-booking-connector'
 header = (source / 'shades-booking-connector.php').read_text()
 version = re.search(r'\* Version: ([0-9.]+)', header).group(1)
+constant = re.search(r"const VERSION = '([0-9.]+)'", header).group(1)
+if constant != version:
+    raise SystemExit('Plugin header and VERSION constant must match')
 if len(sys.argv) > 1 and sys.argv[1].removeprefix('v') != version:
     raise SystemExit('Tag does not match plugin version ' + version)
 out = root / 'dist'

@@ -2,6 +2,7 @@
   'use strict';
   let session;
   const pending = new WeakSet();
+  const temporaryKeys = new WeakMap();
   function token() {
     if (!session) session = fetch(ShadesBookingConfig.root + 'session', {credentials: 'same-origin', cache: 'no-store'})
       .then(async response => {
@@ -58,6 +59,17 @@
   }
   // Store only a hash and random request key, never guest fields.
   async function submissionKey(form, payload) {
+    // HTTP *.local sites may not expose crypto.subtle. Keep the request key
+    // in memory there; never persist guest fields as a fallback fingerprint.
+    if (!crypto.subtle) {
+      const fingerprint = JSON.stringify(payload);
+      let saved = temporaryKeys.get(form);
+      if (!saved || saved.fingerprint !== fingerprint) {
+        saved = {fingerprint, key: newKey()};
+        temporaryKeys.set(form, saved);
+      }
+      return {key: saved.key, name: ''};
+    }
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(payload)));
     const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
     const name = 'shades-submission:' + location.pathname + ':' + (form.id || form.dataset.shadesBooking) + ':' + hash;
