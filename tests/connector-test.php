@@ -210,6 +210,9 @@ check(json_decode($GLOBALS['calls'][0][1]['body']['GuestData'],true)===array(arr
 check(count(array_filter(array_keys($GLOBALS['options']), function($key) { return strpos($key,'shades_lock_')===0; }))===0 && empty($GLOBALS['transients']),'read-only quotes create no booking locks or cached prices');
 $GLOBALS['upstream']=array('status'=>200,'body'=>'{"price":100,"vatAmount":15,"totalWithTaxes":115,"currency":"SAR"}');
 check(Shades_Booking_Connector::handle(new Request($quote),'visit','quote')->data['totalWithTaxes']===115.0,'updated service rates are fetched immediately');
+$GLOBALS['upstream']=array('status'=>200,'body'=>'{"price":217.39,"vatAmount":32.61,"totalWithTaxes":250,"isDynamic":false}');
+$result=Shades_Booking_Connector::handle(new Request($quote),'visit','quote');
+check($result instanceof WP_REST_Response && $result->data['totalWithTaxes']===250.0 && $result->data['currency']==='SAR','existing live response without a currency field is normalized to Shades SAR');
 foreach (array('{"price":-1,"vatAmount":0,"totalWithTaxes":0,"currency":"SAR"}', '{"price":100,"vatAmount":15,"totalWithTaxes":500,"currency":"SAR"}', '{"price":0,"vatAmount":0,"totalWithTaxes":0,"currency":"USD"}', '{}') as $bad) {
     $GLOBALS['upstream']=array('status'=>200,'body'=>$bad);
     check(is_wp_error(Shades_Booking_Connector::handle(new Request($quote),'visit','quote')),'invalid quote fails without demo fallback');

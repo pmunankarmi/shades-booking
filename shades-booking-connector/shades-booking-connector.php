@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Shades Booking Connector
  * Description: Connect custom WordPress forms to the existing Shades reservation service.
- * Version: 1.3.0
+ * Version: 1.3.1
  * Plugin URI: https://github.com/pmunankarmi/shades-booking
  * Update URI: https://github.com/pmunankarmi/shades-booking
  * Requires at least: 6.0
@@ -13,7 +13,7 @@
 defined('ABSPATH') || exit;
 
 final class Shades_Booking_Connector {
-    const VERSION = '1.3.0';
+    const VERSION = '1.3.1';
     const OPTION = 'shades_booking_connector';
     const NS = 'shades-booking/v1';
     const BASE = 'https://service.shadesbeach.com/';
@@ -335,7 +335,7 @@ final class Shades_Booking_Connector {
                     if (!isset($body[$field]) || !is_numeric($body[$field]) || !is_finite((float) $body[$field]) || (float) $body[$field] < 0) { return new WP_Error('invalid_quote', 'Service pricing is unavailable.', array('status'=>502)); }
                 }
                 $base = (float) $body['price']; $vat = (float) $body['vatAmount']; $total = (float) $body['totalWithTaxes'];
-                if (abs(round($base + $vat) - $total) > 0.01 || ($body['currency'] ?? '') !== 'SAR') { return new WP_Error('invalid_quote', 'Service pricing is unavailable.', array('status'=>502)); }
+                if (abs(round($base + $vat) - $total) > 0.01 || ($body['currency'] ?? 'SAR') !== 'SAR') { return new WP_Error('invalid_quote', 'Service pricing is unavailable.', array('status'=>502)); }
                 return new WP_REST_Response(array('price'=>$base, 'defaultPrice'=>$base, 'vatAmount'=>$vat, 'totalWithTaxes'=>$total, 'discount'=>0, 'currency'=>'SAR', 'source'=>'service', 'dayType'=>'service', 'lines'=>array(array('cat'=>'serviceQuote', 'n'=>1, 'unit'=>$base, 'gross'=>$total))));
             }
             if ($action === 'availability' && in_array($body['Result'] ?? '', array('Available', 'Unavailable', 'Closed'), true)) { return new WP_REST_Response(array('Result' => $body['Result'])); }

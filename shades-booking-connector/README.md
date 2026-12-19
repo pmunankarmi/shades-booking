@@ -1,4 +1,4 @@
-# Shades Booking Connector 1.3.0
+# Shades Booking Connector 1.3.1
 
 Connects an existing custom WordPress form to the Shades reservation service. Supports visit/stay availability and creation. The service saves requests in its existing dashboard and handles its receipt email. A reference means request received, not approved or paid.
 
@@ -149,4 +149,6 @@ The WordPress `POST /wp-json/shades-booking/v1/visit/quote` route forwards only 
 
 The response contains `price` (before tax), `vatAmount`, `totalWithTaxes`, `currency: SAR`, and a normalized `lines` summary. Zero is a valid configured rate. Missing, invalid or unreachable quotes fail; there is no demo-price fallback. The service still calculates the final booking price; a quote does not lock a rate.
 
-**Service requirement:** The original supplied backend has no price quote endpoint. A matching read-only endpoint was added to the user's staging copy and verified from Local WordPress. No changes were made to the live service. Connecting to a live service with WordPress-only access requires the service owner to provide a compatible public quote API or a documented alternative. Do not connect WordPress to staff configuration endpoints or store staff login credentials for price access.
+**Service compatibility:** The original supplied backend ZIP has no quote endpoint. A matching read-only endpoint was added to the user's staging copy. A subsequent read-only check confirmed that the live service already provides `https://service.shadesbeach.com/Bookings/Requests/GetDynamicVisitPrice.php`. Its existing response omits `currency`; the connector normalizes that legacy Shades format to SAR. The installed WordPress connector successfully retrieved SAR 250 (217.39 + 32.61 VAT) for one adult male on 24 December 2026, without changing any live files, settings or bookings. The same staging selection returned SAR 0 from staging's current configured rates. This verifies that quote selection, not every live guest category or booking path. No staff credentials or employee configuration endpoints are used.
+
+The form's saved destination remains staging. Switching to live in plugin settings changes both booking and quote destinations; do this only when ready for real submissions. Services other than the verified hosts must provide the same compatible quote API.
