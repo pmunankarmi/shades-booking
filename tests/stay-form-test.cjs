@@ -1,0 +1,23 @@
+const fs=require('node:fs'), vm=require('node:vm'), assert=require('node:assert/strict');
+(async()=>{
+  const window={};
+  vm.runInNewContext(fs.readFileSync(__dirname+'/../shades-booking-connector/assets/stay-form.js','utf8'),{window,document:{querySelectorAll:()=>[]}});
+  const states=[], pending=[];
+  const api={availability:(kind,payload)=>{assert.equal(kind,'stay');return new Promise((resolve,reject)=>pending.push({payload,resolve,reject}));},stayQuote:async()=>({price:1148.94,vatAmount:172.34,municipalityFeeAmount:28.72,totalWithTaxes:1350})};
+  const req=new window.ShadesStayQuote.Request(api,state=>states.push(state));
+  const first=req.load({SearchType:'glamp-1'}), second=req.load({SearchType:'villa-1'});
+  pending[1].resolve({Result:'Available'});await second;
+  assert.equal(states.at(-1).payload.SearchType,'villa-1');
+  pending[0].resolve({Result:'Closed'});await first;
+  assert.equal(states.at(-1).payload.SearchType,'villa-1','old responses must not replace the current quote');
+  const third=req.load({SearchGuests:2});req.invalidate();pending[2].resolve({Result:'Available'});await third;
+  assert.equal(states.at(-1).status,'empty','invalidating during a request clears and prevents stale prices');
+  const fourth=req.load({SearchGuests:1});pending[3].resolve({Result:'Unavailable'});await fourth;
+  assert.equal(states.at(-1).availability,'Unavailable');
+  const fifth=req.load({SearchGuests:2});pending[4].reject(new Error('Service unavailable'));await fifth;
+  assert.equal(states.at(-1).status,'error');assert.equal(states.at(-1).message,'Service unavailable');
+  const source=fs.readFileSync(__dirname+'/../shades-booking-connector/assets/stay-form.js','utf8');
+  assert.ok(!source.includes('.create('),'the quote widget must not create bookings');
+  assert.ok(!source.includes('type="submit"'),'the quote widget has no submit button');
+  console.log('Passed stay quote refresh, failure, invalidation, stale-response and no-submission checks.');
+})();

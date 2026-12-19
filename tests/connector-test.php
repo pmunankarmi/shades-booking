@@ -253,4 +253,22 @@ foreach (array(Shades_Booking_Connector::STAGING_BASE, Shades_Booking_Connector:
     check(is_wp_error(Shades_Booking_Connector::payload($assistantQuote,'visit','quote')),'unsupported legacy assistant quote blocked without inventing a rate');
     check(is_wp_error(Shades_Booking_Connector::payload($assistantFamily,'visit','create')),'unsupported legacy assistant creation payload blocked');
 }
+reset_state();
+$stayQuote=array('SearchDateStart'=>'2027-01-07','SearchDateEnd'=>'2027-01-08','SearchType'=>'glamp-1','SearchGuests'=>2,'GuestData'=>'private input must not forward');
+$GLOBALS['upstream']=array('status'=>200,'body'=>'{"success":true,"price":1148.94,"vatAmount":172.34,"municipalityFeeAmount":28.72,"totalWithTaxes":1350}');
+foreach (array('glamp-1','chalet-1','villa-1') as $type) {
+    $input=array_merge($stayQuote,array('SearchType'=>$type));
+    $result=Shades_Booking_Connector::handle(new Request($input),'stay','quote');
+    check($result instanceof WP_REST_Response && $result->data['totalWithTaxes']===1350.0 && $result->data['municipalityFeeAmount']===28.72,'stay quote includes municipality fee and exact gross total');
+    $call=end($GLOBALS['calls']);
+    check(str_ends_with($call[0],'/Bookings/Requests/GetDynamicStayPrice.php') && $call[1]['body']['SearchType']===$type && $call[1]['body']['GuestData']==='[{},{}]','correct stay quote endpoint/type, without guest identity data');
+}
+check(count(array_filter(array_keys($GLOBALS['options']),function($key){return strpos($key,'shades_lock_')===0;}))===0 && empty($GLOBALS['transients']),'stay quotes create no locks, bookings or price cache');
+foreach (array(array('SearchDateEnd'=>'2027-01-07'),array('SearchDateEnd'=>'2027-01-22'),array('SearchType'=>'invalid'),array('SearchGuests'=>0),array('SearchGuests'=>21)) as $bad) {
+    check(is_wp_error(Shades_Booking_Connector::payload(array_merge($stayQuote,$bad),'stay','quote')),'invalid stay quote rejected before upstream request');
+}
+foreach (array('{"price":1148.94,"vatAmount":172.34,"totalWithTaxes":1350}', '{"price":1148.94,"vatAmount":172.34,"municipalityFeeAmount":-1,"totalWithTaxes":1350}', '{"price":1148.94,"vatAmount":172.34,"municipalityFeeAmount":28.72,"totalWithTaxes":1400}', '{"success":false,"price":0,"vatAmount":0,"municipalityFeeAmount":0,"totalWithTaxes":0}') as $body) {
+    $GLOBALS['upstream']=array('status'=>200,'body'=>$body);
+    check(is_wp_error(Shades_Booking_Connector::handle(new Request($stayQuote),'stay','quote')),'invalid stay quote fails without fallback');
+}
 echo "Passed $checks checks; no external HTTP calls made.\n";

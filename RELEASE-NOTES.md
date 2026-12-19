@@ -1,8 +1,10 @@
-Support live household assistant pricing and verify young adult rates.
+Connect custom WordPress stay forms to live availability and prices.
 
-- Send the live Household Assistant category through the connector and custom form rather than rejecting it.
-- Keep unsupported household assistant categories blocked on the known old local/staging service.
-- Preserve young adult category 11-18 and the adult primary guest requirement.
-- Verified read-only in the actual WordPress form for 24 December 2026 Day Access: lady+young adult SAR350, lady+assistant SAR210, lady+both SAR410, all Available and VAT-inclusive.
+- Adds POST stay/quote and ShadesBooking.stayQuote(), calling the existing live GetDynamicStayPrice.php API with anonymous guest placeholders only.
+- Adds a read-only stay widget via <div data-shades-stay></div>: glamping, chalet, villa, dates and guest count. No booking submission button or identity fields.
+- Refreshes after selection changes, clears outdated quotes and ignores stale responses. Displays service price, VAT, municipality fee and total, with no demo fallback.
+- Validates stay quote durations up to14 nights, guest counts, fee fields and rounded totals. No quote caching or submission locks.
 
-Validation: 97 connector checks, updater/transport/calendar checks and form pricing adapter checks. No live booking submitted; no live service changes. Local live creation endpoints remain blocked.
+Verified in Local WordPress against live for 24–25 December 2026, two guests: glamping SAR1350, chalet SAR2300, villa SAR5150, all Available. Guest/date refresh also verified. No booking submitted; live service unchanged.
+
+Validation: 113 connector checks, updater and JavaScript transport/calendar tests, new stay controller refresh/stale/failure/no-submission checks, PHP/JS syntax and package build.

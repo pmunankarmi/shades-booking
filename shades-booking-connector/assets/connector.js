@@ -80,6 +80,7 @@
     return {key, name};
   }
   window.ShadesBooking = {
+    stayQuote: payload => request('stay', 'quote', payload),
     quote: payload => request('visit', 'quote', payload),
     availability: (kind, payload) => request(kind, 'availability', payload),
     calendar: (dates, guests) => request('visit', 'calendar', {Dates: dates, SearchGuests: guests}),

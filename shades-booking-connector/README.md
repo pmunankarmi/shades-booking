@@ -1,4 +1,4 @@
-# Shades Booking Connector 1.3.3
+# Shades Booking Connector 1.4.0
 
 Connects an existing custom WordPress form to the Shades reservation service. Supports visit/stay availability and creation. The service saves requests in its existing dashboard and handles its receipt email. A reference means request received, not approved or paid.
 
@@ -123,7 +123,7 @@ POST routes require the session cookie and `X-Shades-Token` header; creation als
 - Results are saved for 24 hours using salted hashes, the request reference, and a timestamp. Guest details are not saved to WordPress or logged by the plugin. They are transmitted to Shades. Existing hosting/security logging policies still apply.
 - Identical payloads in one browser session are blocked for 24 hours after a submission unless the service definitively rejects them. A successful retry with the same key returns the saved reference. Network errors/malformed responses keep the lock because creation may already have happened. Contact Shades before re-submitting an uncertain request. This cannot guarantee deduplication across browsers or after expiry because the legacy service has no idempotency support.
 - Definitive `Error` responses and `Closed` release the lock. The service's archived HTTP 501 validation responses are mapped to readable HTTP 422 errors.
-- Payment, management endpoints, membership, stay price quotes and referral validation are outside this plugin. No live service authentication requirement can be inferred beyond the supplied source.
+- Payment, management endpoints, membership and referral validation are outside this plugin. No live service authentication requirement can be inferred beyond the supplied source.
 - Disabling/deactivating stops forwarding. Deactivation does not delete stored settings; temporary result data expires. Duplicate-lock options are removed by scheduled events (WordPress cron must run).
 
 ## Package checks
@@ -164,3 +164,20 @@ Read-only form checks for 24 December 2026 Day Access: lady SAR 150, couple SAR 
 Use age `11-18` for young adults and `Household Assistant` for household assistants. The live service accepts both quote categories. The connector permits assistants as additional guests and forwards their explicit category, while retaining an adult primary guest requirement. The known old local/staging service does not support assistants, so those requests are rejected before upstream access, with no invented rate.
 
 Read-only live form checks for 24 December 2026 Day Access: lady + young adult SAR350, lady + assistant SAR210, lady + both SAR410, all available including VAT. The live breakdown identifies young adult unit173.91 before VAT (SAR200 gross) and assistant unit52.17 (SAR60 gross). These were availability and price checks only, with no guest details or booking submissions.
+
+## Service stay quotes and read-only stay form
+
+Add `<div data-shades-stay></div>` to custom markup to show the read-only stay widget. It includes Glamping (glamp-1), Chalet (chalet-1) and Villa (villa-1), check-in/out and 1–2 guests. The widget checks fresh availability and pricing after input changes, debounces requests, removes old results immediately, and ignores outdated responses. It has no booking creation action, form submission or guest identity fields. It shows the service's room price, VAT, municipality fee and total with two decimal places. No demo rates, cached stay prices, unverified deposits or inferred nightly rate breakdowns are used.
+
+Programmatic integration:
+```js
+const selection = { SearchType:'glamp-1', SearchDateStart:'2026-12-24', SearchDateEnd:'2026-12-25', SearchGuests:2 };
+const [availability, quote] = await Promise.all([
+  ShadesBooking.availability('stay', selection),
+  ShadesBooking.stayQuote(selection)
+]);
+```
+
+`POST /wp-json/shades-booking/v1/stay/quote` calls `Bookings/Requests/GetDynamicStayPrice.php` on the saved service base. It validates the dates, type and 1–20 guest count, caps quote duration at14 nights, and uses the existing signed session/rate limit. It forwards one empty anonymous guest object per requested guest (`GuestData=[{},{}]` for two guests), as required by the live API. Caller-provided identities, referral codes and personal data are excluded. It creates no records or submission locks. `price`, `vatAmount`, `municipalityFeeAmount` and `totalWithTaxes` are validated and totals reconciled using service rounding. Missing fees, inconsistent totals or failures block the quote; there is no fallback price. Existing booking routes are unchanged.
+
+Verified in the local WordPress stay preview against live for 24–25 December 2026, two guests: glamping SAR1350, chalet SAR2300, villa SAR5150, all Available with tax/fee breakdowns. Also verified guest count refresh and a two-night villa quote SAR10300. No booking was submitted and no live service files/settings were modified. The local helper permits read-only live endpoints and still blocks live creation. The older supplied staging service has no stay quote API; this feature requires the existing live API or another compatible service.

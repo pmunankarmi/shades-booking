@@ -26,6 +26,7 @@ php tests/connector-test.php
 php tests/updater-test.php
 node tests/connector-js-test.cjs
 node tests/calendar-test.cjs
+node tests/stay-form-test.cjs
 python3 scripts/build-release.py
 ```
 
@@ -49,3 +50,7 @@ License: GPL-2.0-or-later.
 ## Visit prices
 
 `ShadesBooking.quote()` requests prices from the selected service with only gender/age categories. See [service visit quotes](shades-booking-connector/README.md#service-visit-quotes). The existing live service quote API has been verified for an adult visit selection; the connector supports its legacy response format without live backend changes. The configured WordPress destination remains staging.
+
+## Stay availability and price preview
+
+Add `<div data-shades-stay></div>` to custom markup for a read-only stay widget. It checks live glamping, chalet and villa availability and quotes as dates/guests change, and displays VAT and municipality fees. There is no booking submission action. See [stay integration](shades-booking-connector/README.md#service-stay-quotes-and-read-only-stay-form).
