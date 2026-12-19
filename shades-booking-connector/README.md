@@ -1,4 +1,4 @@
-# Shades Booking Connector 1.2.0
+# Shades Booking Connector 1.3.0
 
 Connects an existing custom WordPress form to the Shades reservation service. Supports visit/stay availability and creation. The service saves requests in its existing dashboard and handles its receipt email. A reference means request received, not approved or paid.
 
@@ -123,7 +123,7 @@ POST routes require the session cookie and `X-Shades-Token` header; creation als
 - Results are saved for 24 hours using salted hashes, the request reference, and a timestamp. Guest details are not saved to WordPress or logged by the plugin. They are transmitted to Shades. Existing hosting/security logging policies still apply.
 - Identical payloads in one browser session are blocked for 24 hours after a submission unless the service definitively rejects them. A successful retry with the same key returns the saved reference. Network errors/malformed responses keep the lock because creation may already have happened. Contact Shades before re-submitting an uncertain request. This cannot guarantee deduplication across browsers or after expiry because the legacy service has no idempotency support.
 - Definitive `Error` responses and `Closed` release the lock. The service's archived HTTP 501 validation responses are mapped to readable HTTP 422 errors.
-- Payment, management endpoints, membership, dynamic price quotes and referral validation are outside this plugin. No live service authentication requirement can be inferred beyond the supplied source.
+- Payment, management endpoints, membership, stay price quotes and referral validation are outside this plugin. No live service authentication requirement can be inferred beyond the supplied source.
 - Disabling/deactivating stops forwarding. Deactivation does not delete stored settings; temporary result data expires. Duplicate-lock options are removed by scheduled events (WordPress cron must run).
 
 ## Package checks
@@ -140,3 +140,13 @@ node tests/calendar-test.cjs
 ```
 
 The PHP harness tests validation and mocked service behavior without WordPress or outgoing requests. A real WordPress staging acceptance check is still needed for admin settings, cookies, your form/theme and delivery into the Shades dashboard.
+
+## Service visit quotes
+
+Use `ShadesBooking.quote({SearchDate: '2026-12-24', TimeSlot: 'Before6PM', guests: [{gender: 'Male', age: '30+'}]})`.
+
+The WordPress `POST /wp-json/shades-booking/v1/visit/quote` route forwards only the date, period, gender and age categories to `Bookings/Requests/GetDynamicVisitPrice.php` under the configured service base. Names, emails, phone numbers and IDs are excluded. It uses the same signed session and rate limit as availability. Quotes create no bookings or submission locks, are not cached, and require no staff credentials.
+
+The response contains `price` (before tax), `vatAmount`, `totalWithTaxes`, `currency: SAR`, and a normalized `lines` summary. Zero is a valid configured rate. Missing, invalid or unreachable quotes fail; there is no demo-price fallback. The service still calculates the final booking price; a quote does not lock a rate.
+
+**Service requirement:** The original supplied backend has no price quote endpoint. A matching read-only endpoint was added to the user's staging copy and verified from Local WordPress. No changes were made to the live service. Connecting to a live service with WordPress-only access requires the service owner to provide a compatible public quote API or a documented alternative. Do not connect WordPress to staff configuration endpoints or store staff login credentials for price access.

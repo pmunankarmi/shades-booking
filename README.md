@@ -42,6 +42,10 @@ Do not replace a published ZIP with different bytes. Publish a new version inste
 
 ## Scope
 
-This repository contains the connector, example markup, tests and release tooling. Backend PHP/database code, customer data, WordPress credentials and local site configuration are not included. The local form-to-dashboard flow has been verified; the staging/live API contracts still need acceptance testing.
+This repository contains the connector, example markup, tests and release tooling. Backend PHP/database code, customer data, WordPress credentials and local site configuration are not included. The local form-to-dashboard flow has been verified; staging availability, visit quotes and a test booking have been verified. Live service pricing needs a compatible endpoint from its owner; the live service has not been modified.
 
 License: GPL-2.0-or-later.
+
+## Visit prices
+
+`ShadesBooking.quote()` requests prices from the selected service with only gender/age categories. See [service visit quotes](shades-booking-connector/README.md#service-visit-quotes). The live service owner must supply a compatible quote endpoint; changing the WordPress service URL does not add that capability to their backend.

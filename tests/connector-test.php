@@ -200,4 +200,21 @@ $GLOBALS['upstream']=array('status'=>200,'body'=>'{"Created":33}');
 Shades_Booking_Connector::handle(new Request($valid),'visit','create');
 $GLOBALS['upstream']=array('status'=>200,'body'=>'{"Result":"Unavailable"}');
 check(Shades_Booking_Connector::calendar(new Request($calendar))->data['Dates']['2027-01-07']==='Unavailable','successful booking invalidates capacity cache');
+reset_state();
+$quote = array('SearchDate'=>'2027-01-07','TimeSlot'=>'Before6PM','guests'=>array(array('gender'=>'Male','age'=>'30+', 'email'=>'never-send@example.com')));
+$GLOBALS['upstream']=array('status'=>200,'body'=>'{"price":0,"vatAmount":0,"totalWithTaxes":0,"currency":"SAR"}');
+$result=Shades_Booking_Connector::handle(new Request($quote),'visit','quote');
+check($result instanceof WP_REST_Response && $result->data['totalWithTaxes']===0.0,'zero service prices are valid');
+check(str_ends_with($GLOBALS['calls'][0][0],'/Bookings/Requests/GetDynamicVisitPrice.php'),'quote reaches service pricing endpoint');
+check(json_decode($GLOBALS['calls'][0][1]['body']['GuestData'],true)===array(array('gender'=>'Male','age'=>'30+')),'quotes send categories only, without personal details');
+check(count(array_filter(array_keys($GLOBALS['options']), function($key) { return strpos($key,'shades_lock_')===0; }))===0 && empty($GLOBALS['transients']),'read-only quotes create no booking locks or cached prices');
+$GLOBALS['upstream']=array('status'=>200,'body'=>'{"price":100,"vatAmount":15,"totalWithTaxes":115,"currency":"SAR"}');
+check(Shades_Booking_Connector::handle(new Request($quote),'visit','quote')->data['totalWithTaxes']===115.0,'updated service rates are fetched immediately');
+foreach (array('{"price":-1,"vatAmount":0,"totalWithTaxes":0,"currency":"SAR"}', '{"price":100,"vatAmount":15,"totalWithTaxes":500,"currency":"SAR"}', '{"price":0,"vatAmount":0,"totalWithTaxes":0,"currency":"USD"}', '{}') as $bad) {
+    $GLOBALS['upstream']=array('status'=>200,'body'=>$bad);
+    check(is_wp_error(Shades_Booking_Connector::handle(new Request($quote),'visit','quote')),'invalid quote fails without demo fallback');
+}
+foreach (array(array('guests'=>array()),array('guests'=>array(array('gender'=>'Male','age'=>'Household Assistant'))),array('TimeSlot'=>'invalid')) as $bad) {
+    check(is_wp_error(Shades_Booking_Connector::payload(array_merge($quote,$bad),'visit','quote')),'invalid pricing selection rejected');
+}
 echo "Passed $checks checks; no external HTTP calls made.\n";

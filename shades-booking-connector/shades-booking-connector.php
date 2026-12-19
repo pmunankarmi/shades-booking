@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Shades Booking Connector
  * Description: Connect custom WordPress forms to the existing Shades reservation service.
- * Version: 1.2.0
+ * Version: 1.3.0
  * Plugin URI: https://github.com/pmunankarmi/shades-booking
  * Update URI: https://github.com/pmunankarmi/shades-booking
  * Requires at least: 6.0
@@ -13,7 +13,7 @@
 defined('ABSPATH') || exit;
 
 final class Shades_Booking_Connector {
-    const VERSION = '1.2.0';
+    const VERSION = '1.3.0';
     const OPTION = 'shades_booking_connector';
     const NS = 'shades-booking/v1';
     const BASE = 'https://service.shadesbeach.com/';
@@ -99,7 +99,7 @@ final class Shades_Booking_Connector {
         <h2>Plugin updates</h2><p>Installed version: <strong><?php echo esc_html(self::VERSION); ?></strong>. Updates come from published releases in <a href="https://github.com/pmunankarmi/shades-booking" target="_blank" rel="noopener">pmunankarmi/shades-booking</a>.</p>
         <?php if (current_user_can('update_plugins')) : ?><p><a class="button" href="<?php echo esc_url(Shades_Booking_GitHub_Updater::check_url()); ?>">Check for plugin updates</a></p><?php endif; ?>
         <p>Add <code>data-shades-booking="visit"</code> or <code>data-shades-booking="stay"</code> to your form. Include <code>data-shades-result</code> for status messages. See the included README and example form.</p>
-        <p>Availability and creation are supported. The supplied backend has no standalone price-quote endpoint. Verify business dates, slots and prices with Shades before launch.</p></div>
+        <p>Availability, visit quotes and creation are supported. Visit prices come from the selected service’s GetDynamicVisitPrice.php endpoint; install the matching service update. No demo pricing fallback is used.</p></div>
         <?php
     }
 
@@ -114,7 +114,7 @@ final class Shades_Booking_Connector {
         register_rest_route(self::NS, '/session', array('methods' => 'GET', 'callback' => array(__CLASS__, 'session'), 'permission_callback' => '__return_true'));
         register_rest_route(self::NS, '/visit/calendar', array('methods'=>'POST', 'permission_callback'=>array(__CLASS__, 'permission'), 'callback'=>array(__CLASS__, 'calendar')));
         foreach (array('visit', 'stay') as $kind) {
-            foreach (array('availability', 'create') as $action) {
+            foreach (($kind === 'visit' ? array('availability', 'quote', 'create') : array('availability', 'create')) as $action) {
                 register_rest_route(self::NS, '/' . $kind . '/' . $action, array(
                     'methods' => 'POST', 'permission_callback' => array(__CLASS__, 'permission'),
                     'callback' => function ($request) use ($kind, $action) { return self::handle($request, $kind, $action); },
@@ -224,6 +224,19 @@ final class Shades_Booking_Connector {
             $out['SearchGuests'] = $n;
             return $out;
         }
+        if ($kind === 'visit' && $action === 'quote') {
+            $slots = array('Before6PM', 'After6PM', 'After6PM_Dinner', 'After6PM_NoDinner', 'HTPS', 'HTBS', 'ConcertAccess', 'PoolTable', 'BeachTable');
+            if (!in_array($data['TimeSlot'] ?? '', $slots, true)) { return self::invalid('Choose a valid visit period.'); }
+            $guests = $data['guests'] ?? array();
+            if (!is_array($guests) || count($guests) < 1 || count($guests) > 20) { return self::invalid('Choose 1–20 guest categories.'); }
+            $clean = array();
+            foreach ($guests as $guest) {
+                if (!is_array($guest) || !in_array($guest['gender'] ?? '', array('Male','Female'), true) || !in_array($guest['age'] ?? '', array('19-30','30+','11-18','Under10'), true)) { return self::invalid('Choose supported guest categories.'); }
+                $clean[] = array('gender'=>$guest['gender'], 'age'=>$guest['age']);
+            }
+            if (in_array($data['TimeSlot'], array('HTPS','HTBS'), true) && count($clean) % 4 !== 0) { return self::invalid('High-table bookings require groups of four guests.'); }
+            return array('SearchDate'=>$out['SearchDate'], 'TimeSlot'=>$data['TimeSlot'], 'GuestData'=>wp_json_encode($clean));
+        }
         if (empty($data['agreement']) || !in_array($data['agreement'], array(true, 'true', '1', 1, 'on'), true)) { return self::invalid('Please accept the booking terms.'); }
         if (!empty($data['website'])) { return self::invalid('Unable to submit this form.'); }
         if ($kind === 'visit') {
@@ -281,7 +294,7 @@ final class Shades_Booking_Connector {
             wp_schedule_single_event(time() + DAY_IN_SECONDS, 'shades_booking_unlock', array($lock));
             set_transient($cache, array('hash' => $hash), DAY_IN_SECONDS);
         }
-        $routes = array('visit' => array('availability' => 'GetVisitAvailabilityForDate.php', 'create' => 'CreateVisit.php'), 'stay' => array('availability' => 'GetStayAvailabilityForDate.php', 'create' => 'CreateStay.php'));
+        $routes = array('visit' => array('availability' => 'GetVisitAvailabilityForDate.php', 'quote' => 'GetDynamicVisitPrice.php', 'create' => 'CreateVisit.php'), 'stay' => array('availability' => 'GetStayAvailabilityForDate.php', 'create' => 'CreateStay.php'));
         $url = self::options()['base'] . 'Bookings/Requests/' . $routes[$kind][$action];
         // Only the explicit local environment may reach this exact loopback URL.
         $allow_host = function ($allowed, $host, $candidate) use ($url) {
@@ -317,6 +330,14 @@ final class Shades_Booking_Connector {
             return new WP_Error('booking_rejected', implode(' ', $errors), array('status' => 422));
         }
         if ($status >= 200 && $status < 300 && is_array($body)) {
+            if ($action === 'quote') {
+                foreach (array('price','vatAmount','totalWithTaxes') as $field) {
+                    if (!isset($body[$field]) || !is_numeric($body[$field]) || !is_finite((float) $body[$field]) || (float) $body[$field] < 0) { return new WP_Error('invalid_quote', 'Service pricing is unavailable.', array('status'=>502)); }
+                }
+                $base = (float) $body['price']; $vat = (float) $body['vatAmount']; $total = (float) $body['totalWithTaxes'];
+                if (abs(round($base + $vat) - $total) > 0.01 || ($body['currency'] ?? '') !== 'SAR') { return new WP_Error('invalid_quote', 'Service pricing is unavailable.', array('status'=>502)); }
+                return new WP_REST_Response(array('price'=>$base, 'defaultPrice'=>$base, 'vatAmount'=>$vat, 'totalWithTaxes'=>$total, 'discount'=>0, 'currency'=>'SAR', 'source'=>'service', 'dayType'=>'service', 'lines'=>array(array('cat'=>'serviceQuote', 'n'=>1, 'unit'=>$base, 'gross'=>$total))));
+            }
             if ($action === 'availability' && in_array($body['Result'] ?? '', array('Available', 'Unavailable', 'Closed'), true)) { return new WP_REST_Response(array('Result' => $body['Result'])); }
             if ($action === 'create' && isset($body['Created']) && filter_var($body['Created'], FILTER_VALIDATE_INT) && (int) $body['Created'] > 0) {
                 if ($kind === 'visit') {

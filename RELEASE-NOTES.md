@@ -1,10 +1,9 @@
-Connect visit calendars to the selected booking service's date availability.
+Visit prices can now come from the selected booking service.
 
-- Adds `ShadesVisitCalendar`, an inline calendar widget, and the `visit/calendar` WordPress REST route.
-- Checks actual service results for each displayed date and current guest count, including special openings/closures rather than assuming a weekday schedule.
-- Refreshes after guest-count or month changes; ignores older responses and clears selections that no longer fit the group.
-- Shows Available, Sold out, Closed, checking and retry states. Unverified dates cannot be selected.
-- Checks up to seven dates per batch, limits browser concurrency to two, and caches results for 30 seconds by service/date/guest count.
-- Clears visit capacity caches after successful submissions. Review and creation retain fresh service checks.
+- Adds `ShadesBooking.quote()` and `POST visit/quote`, using the service's GetDynamicVisitPrice.php endpoint.
+- Sends guest categories only; no guest identity or contact information is needed for quotes.
+- Accepts configured zero prices and validates currency, totals and numeric fields.
+- Fetches fresh prices without demo fallback, price caching or booking creation.
+- Requires a compatible read-only service endpoint. Verified on the user's staging copy; live service compatibility is not established and the live service was not changed.
 
-Verified in the local WordPress form against the configured staging service, including changing one guest to two guests and navigating months. Staging currently returns Sold out/Closed for the displayed dates. No reservation was created during this availability test.
+Validation: 81 connector checks, 14 updater checks, transport/calendar checks, and staging quote verification. The local custom form displays service prices and rechecks after guest details and before submission.
