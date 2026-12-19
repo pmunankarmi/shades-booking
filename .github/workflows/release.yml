@@ -21,9 +21,11 @@ jobs:
           node --check shades-booking-connector/assets/connector.js
           node --check shades-booking-connector/assets/visit-calendar.js
           node --check shades-booking-connector/assets/stay-form.js
+          node --check shades-booking-connector/assets/stay-calendar.js
           node tests/connector-js-test.cjs
           node tests/calendar-test.cjs
           node tests/stay-form-test.cjs
+          node tests/stay-calendar-test.cjs
       - name: Build package
         run: python3 scripts/build-release.py
   release:

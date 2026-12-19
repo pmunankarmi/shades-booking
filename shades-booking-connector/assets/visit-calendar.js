@@ -97,7 +97,7 @@
       this.statuses = Object.fromEntries(dates.map(date => [date, guests > 0 ? 'Loading' : 'NeedsGuests']));
       this.render(); this.update();
       if (guests < 1 || guests > 20) return;
-      const statuses = await store.get(dates, guests);
+      const statuses = await (this.options.availabilityStore || store).get(dates, guests);
       if (this.destroyed || generation !== this.generation || guests !== this.guests) return;
       this.statuses = statuses;
       if (this.selected && dates.includes(this.selected) && ['Unavailable', 'Closed'].includes(statuses[this.selected])) {
@@ -132,11 +132,12 @@
       const heading = new Intl.DateTimeFormat(this.locale, {month:'long', year:'numeric'}).format(monthStart);
       const labels = {Available:'Available', Unavailable:'Sold out', Closed:'Closed', Loading:'Checking availability', Error:'Could not check — retry', NeedsGuests:'Choose guests first', Off:'Outside booking dates'};
       const statuses = Object.values(this.statuses), loading = statuses.includes('Loading'), errors = statuses.includes('Error');
-      const message = this.guests < 1 ? 'Choose guests to check availability.' : loading ? 'Checking dates for ' + this.guests + (this.guests === 1 ? ' guest…' : ' guests…') : errors ? 'Some dates could not be checked. Retry before choosing a date.' : 'Availability for ' + this.guests + (this.guests === 1 ? ' guest' : ' guests') + ' · From the booking service';
+      const stayLabel = this.options.mode === 'stay' ? ' · ' + this.options.stayNights + '-night stay' : '';
+      const message = this.guests < 1 ? 'Choose guests to check availability.' : loading ? 'Checking dates for ' + this.guests + (this.guests === 1 ? ' guest…' : ' guests…') : errors ? 'Some dates could not be checked. Retry before choosing a date.' : 'Availability for ' + this.guests + (this.guests === 1 ? ' guest' : ' guests') + stayLabel + ' · From the booking service';
       let html = '<div class="cal-h"><button type="button" data-cal-direction="-1" aria-label="Previous month"' + (iso(monthStart) <= this.min.slice(0,7) + '-01' ? ' disabled' : '') + '>‹</button><b>' + heading + '</b><button type="button" data-cal-direction="1" aria-label="Next month"' + (iso(monthEnd) >= this.max ? ' disabled' : '') + '>›</button></div>';
       html += '<p class="shades-calendar-status" role="status" aria-live="polite">' + message + '</p><div class="cal-dow">';
       for (let weekday = 0; weekday < 7; weekday++) html += '<span>' + new Intl.DateTimeFormat(this.locale, {weekday:'short'}).format(new Date(2026,0,4+weekday)) + '</span>';
-      html += '</div><div class="cal-g" role="group" aria-label="Visit dates" aria-busy="' + loading + '">';
+      html += '</div><div class="cal-g" role="group" aria-label="' + (this.options.mode === 'stay' ? 'Stay check-in dates' : 'Visit dates') + '" aria-busy="' + loading + '">';
       for (let pad = 0; pad < monthStart.getDay(); pad++) html += '<span class="cal-d empty" aria-hidden="true"></span>';
       for (let day = 1; day <= monthEnd.getDate(); day++) {
         const date = iso(new Date(this.year,this.month,day)), status = this.statuses[date] || 'Off';

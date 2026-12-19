@@ -19,16 +19,20 @@
       }
     }
   }
+  let widgetId = 0;
   function mount(root) {
     if (root.dataset.shadesMounted) return;
     root.dataset.shadesMounted = 'true';
     root.classList.add('shades-stay');
+    const helpId = 'shades-stay-help-' + (++widgetId);
     root.innerHTML = '<div class="shades-stay-fields">' +
       '<label>Accommodation<select data-stay-type><option value="glamp-1">Glamping</option><option value="chalet-1">Chalet</option><option value="villa-1">Villa</option></select></label>' +
-      '<label>Check-in<input data-stay-in type="date" required></label>' +
-      '<label>Check-out<input data-stay-out type="date" required></label>' +
+      '<label>Check-in<input data-stay-in type="date" readonly required aria-describedby="' + helpId + '"></label>' +
+      '<label>Check-out<input data-stay-out type="date" readonly required></label>' +
+      '<label>Nights<input data-stay-nights type="number" min="1" max="14" value="1" step="1" required></label>' +
       '<label>Guests<input data-stay-guests type="number" min="1" max="2" step="1" value="2" required></label></div>' +
-      '<p class="shades-stay-help">Choose up to 14 nights. Availability and prices refresh when your selection changes.</p>' +
+      '<p class="shades-stay-help" id="' + helpId + '">Choose an available check-in date below. Dates are checked for your entire stay, including the selected number of nights. Checkout is calculated automatically.</p>' +
+      '<div data-stay-calendar></div>' +
       '<button type="button" data-stay-refresh>Check availability &amp; price</button>' +
       '<div data-stay-status role="status" aria-live="polite">Choose your dates to check a stay.</div>' +
       '<div data-stay-result hidden><p data-stay-summary></p><dl>' +
@@ -39,13 +43,14 @@
       '<p>Quote from Shades. Prices and availability may change until your reservation is confirmed.</p></div>' +
       '<p class="shades-stay-help">Availability and price preview only. This form does not submit bookings.</p>';
     const type = root.querySelector('[data-stay-type]'), start = root.querySelector('[data-stay-in]');
+    const nights = root.querySelector('[data-stay-nights]');
     const end = root.querySelector('[data-stay-out]'), guests = root.querySelector('[data-stay-guests]');
     const status = root.querySelector('[data-stay-status]'), result = root.querySelector('[data-stay-result]');
     const refresh = root.querySelector('[data-stay-refresh]');
     const now = new Date();
     const today = [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'), String(now.getDate()).padStart(2,'0')].join('-');
     start.min = today; end.min = today;
-    let timer;
+    let timer, calendar;
     const money = value => 'SAR ' + Number(value).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
     const request = new StayRequest(window.ShadesBooking, state => {
       result.hidden = true;
@@ -64,22 +69,32 @@
         result.hidden = false;
       }
     });
-    function payload(report) {
-      end.min = start.value || today;
-      const fields = [start,end,guests];
-      if (fields.some(field => !field.checkValidity())) { if (report) fields.find(field => !field.checkValidity()).reportValidity(); return; }
-      if (!start.value || !end.value) return;
-      const nights = (Date.parse(end.value+'T00:00:00Z') - Date.parse(start.value+'T00:00:00Z')) / 86400000;
-      if (nights < 1 || nights > 14) { status.textContent = 'Choose a check-out date 1–14 nights after check-in.'; return; }
-      return {SearchType:type.value,SearchDateStart:start.value,SearchDateEnd:end.value,SearchGuests:Number(guests.value)};
+    function selectionValid() { return nights.checkValidity() && guests.checkValidity(); }
+    function calendarUpdate(cal) {
+      clearTimeout(timer); request.invalidate();
+      const valid = selectionValid() && cal.selected && cal.isAvailable(cal.selected);
+      start.value = valid ? cal.selected : '';
+      end.value = valid ? window.ShadesStayCalendar.addDays(cal.selected,Number(nights.value)) : '';
+      refresh.disabled = Object.values(cal.statuses).includes('Loading');
+      if (!selectionValid()) { status.textContent = 'Choose 1–14 nights and 1–2 guests.'; return; }
+      if (!valid) { status.textContent = 'Choose a verified available check-in date from the calendar.'; return; }
+      const data = {SearchType:type.value,SearchDateStart:start.value,SearchDateEnd:end.value,SearchGuests:Number(guests.value)};
+      timer = setTimeout(()=>request.load(data),350);
     }
+    calendar = new window.ShadesStayCalendar(root.querySelector('[data-stay-calendar]'), {
+      type:type.value,nights:Number(nights.value),guests:Number(guests.value),
+      onUpdate:calendarUpdate
+    });
     function change() {
       clearTimeout(timer); request.invalidate();
-      const data = payload(false);
-      if (data) timer = setTimeout(() => request.load(data),350);
+      calendar.setContext(type.value,selectionValid() ? Number(guests.value) : 0,Number(nights.value) || 1);
     }
-    for (const field of [type,start,end,guests]) field.addEventListener('change',change);
-    refresh.addEventListener('click',() => { clearTimeout(timer); request.invalidate(); const data=payload(true); if (data) request.load(data); });
+    for (const field of [type,nights,guests]) field.addEventListener('change',change);
+    refresh.addEventListener('click',()=> {
+      clearTimeout(timer); request.invalidate();
+      if (!selectionValid()) { [nights,guests].find(field=>!field.checkValidity()).reportValidity(); return; }
+      window.ShadesStayCalendar.clearCache(); calendar.load();
+    });
     return request;
   }
   window.ShadesStayQuote = {mount, Request:StayRequest};

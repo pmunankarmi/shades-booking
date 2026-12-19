@@ -1,0 +1,35 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+let fetch;
+const context={window:{ShadesBooking:{stayCalendar:(...args)=>fetch(...args)}},document:{documentElement:{lang:'en'}},setTimeout,clearTimeout};
+vm.createContext(context);
+for(const file of ['visit-calendar.js','stay-calendar.js']) vm.runInContext(fs.readFileSync(__dirname+'/../shades-booking-connector/assets/'+file,'utf8'),context);
+const Calendar=context.window.ShadesStayCalendar;
+const flush=()=>new Promise(resolve=>setImmediate(resolve));
+const date='2027-01-07';
+const root=()=>({innerHTML:'',classList:{add(){}},addEventListener(){},removeEventListener(){}});
+function response(dates,guests,type,nights,status='Available'){return{SearchGuests:guests,SearchType:type,Nights:nights,Dates:Object.fromEntries(dates.map(date=>[date,status]))};}
+(async()=>{
+ let finishOld,calls=0;
+ fetch=(dates,guests,type,nights)=>{calls++;return type==='glamp-1'?new Promise(resolve=>{finishOld=()=>resolve(response(dates,guests,type,nights,'Unavailable'));}):Promise.resolve(response(dates,guests,type,nights,nights===2?'Unavailable':'Available'));};
+ const node=root();let invalid=0;
+ const cal=new Calendar(node,{min:date,max:'2027-01-08',type:'glamp-1',nights:1,guests:2,selected:date,onInvalidSelection:()=>invalid++});
+ await flush();assert.equal(cal.isAvailable(date),false);assert.match(node.innerHTML,/Stay check-in dates/);
+ cal.setContext('villa-1',2,1);await cal.load();assert.equal(cal.isAvailable(date),true);
+ finishOld();await flush();await flush();assert.equal(cal.isAvailable(date),true,'old accommodation response ignored');assert.equal(invalid,0);
+ cal.setContext('villa-1',2,2);assert.equal(cal.isAvailable(date),false,'duration change immediately disables selection');await cal.load();
+ assert.equal(cal.selected,null);assert.equal(invalid,1);assert.match(node.innerHTML,/data-date="2027-01-07"[^>]* disabled/);assert.match(node.innerHTML,/2-night stay/);
+ const before=calls;cal.setContext('villa-1',1,1);await cal.load();assert.ok(calls>before,'guest-count change rechecks service');
+ cal.setContext('villa-1',2,1);await cal.load();assert.equal(calls,before+1,'cached context is isolated and reusable');
+ Calendar.clearCache();fetch=async(dates,guests,type,nights)=>response(dates,guests,'wrong-type',nights);
+ await cal.load();assert.equal(cal.isAvailable(date),false);assert.match(node.innerHTML,/Retry availability/,'context mismatch never enables a date');
+ fetch=()=>Promise.reject(new Error('Offline'));await cal.load();assert.equal(cal.isAvailable(date),false);assert.match(node.innerHTML,/data-date="2027-01-07"[^>]* disabled/);
+ assert.equal(Calendar.addDays('2027-01-31',2),'2027-02-02');assert.equal(Calendar.addDays('2028-02-28',2),'2028-03-01');
+ cal.destroy();
+ let active=0,maximum=0;
+ fetch=async(dates,guests,type,nights)=>{active++;maximum=Math.max(maximum,active);await flush();active--;return response(dates,guests,type,nights);};
+ const calendars=['glamp-1','chalet-1','villa-1'].map(type=>new Calendar(root(),{min:'2027-02-01',max:'2027-02-08',type,nights:3,guests:1}));
+ await Promise.all(calendars.map(calendar=>calendar.load()));
+ assert.equal(maximum,2,'stay contexts share the two-request concurrency limit');
+ calendars.forEach(calendar=>calendar.destroy());
+ console.log('Passed stay calendar duration/type/guest isolation, disabled dates, failures and stale-response checks.');
+})().catch(error=>{console.error(error);process.exitCode=1;});

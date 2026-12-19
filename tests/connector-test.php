@@ -271,4 +271,31 @@ foreach (array('{"price":1148.94,"vatAmount":172.34,"totalWithTaxes":1350}', '{"
     $GLOBALS['upstream']=array('status'=>200,'body'=>$body);
     check(is_wp_error(Shades_Booking_Connector::handle(new Request($stayQuote),'stay','quote')),'invalid stay quote fails without fallback');
 }
+reset_state();
+$stayCalendar=array('Dates'=>array('2027-01-07','2027-01-08'),'SearchGuests'=>2,'SearchType'=>'glamp-1','Nights'=>2);
+$GLOBALS['upstream']=array('status'=>200,'body'=>'{"Result":"Available"}');
+$result=Shades_Booking_Connector::calendar(new Request($stayCalendar),'stay');
+check($result->data['Nights']===2 && $result->data['SearchType']==='glamp-1' && $result->data['Dates']['2027-01-07']==='Available','stay batch returns exact accommodation and duration context');
+check(count($GLOBALS['calls'])===2 && $GLOBALS['calls'][0][1]['body']['SearchDateEnd']==='2027-01-09','stay calendar checks the whole two-night range');
+check(str_ends_with($GLOBALS['calls'][0][0],'/Bookings/Requests/GetStayAvailabilityForDate.php'),'calendar calls only the read-only stay availability endpoint');
+Shades_Booking_Connector::calendar(new Request($stayCalendar),'stay');
+check(count($GLOBALS['calls'])===2,'stay availability cached briefly');
+foreach(array(array('SearchType'=>'villa-1'),array('Nights'=>1),array('SearchGuests'=>1)) as $change) {
+    Shades_Booking_Connector::calendar(new Request(array_merge($stayCalendar,$change)),'stay');
+}
+check(count($GLOBALS['calls'])===8,'type, duration and guest counts have isolated availability caches');
+$GLOBALS['options']['shades_booking_connector']=array('target'=>'staging','enabled'=>true,'base'=>Shades_Booking_Connector::STAGING_BASE);
+Shades_Booking_Connector::calendar(new Request($stayCalendar),'stay');
+check(count($GLOBALS['calls'])===10,'stay calendar cache isolated by service URL');
+foreach(array(array('Dates'=>array('2027-01-07','bad')),array('Dates'=>array_fill(0,8,'2027-01-07')),array('Nights'=>0),array('Nights'=>15),array('SearchType'=>'bad'),array('SearchGuests'=>21)) as $change) {
+    check(is_wp_error(Shades_Booking_Connector::calendar(new Request(array_merge($stayCalendar,$change)),'stay')),'invalid stay batch rejected before any service access');
+}
+check(count($GLOBALS['calls'])===10,'invalid stay calendar batches never partially reach service');
+reset_state();
+$GLOBALS['upstream']=array('status'=>200,'body'=>'{"Result":"Unavailable"}');
+check(Shades_Booking_Connector::calendar(new Request($stayCalendar),'stay')->data['Dates']['2027-01-07']==='Unavailable','sold-out stay dates retained');
+reset_state();
+$GLOBALS['upstream']=new WP_Error('timeout','Timed out');
+$result=Shades_Booking_Connector::calendar(new Request($stayCalendar),'stay');
+check($result->data['Dates']===array('2027-01-07'=>'Error','2027-01-08'=>'Error') && count($GLOBALS['calls'])===1,'stay failure leaves dates unverified and stops failing batch');
 echo "Passed $checks checks; no external HTTP calls made.\n";

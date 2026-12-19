@@ -27,6 +27,7 @@ php tests/updater-test.php
 node tests/connector-js-test.cjs
 node tests/calendar-test.cjs
 node tests/stay-form-test.cjs
+node tests/stay-calendar-test.cjs
 python3 scripts/build-release.py
 ```
 
@@ -54,3 +55,7 @@ License: GPL-2.0-or-later.
 ## Stay availability and price preview
 
 Add `<div data-shades-stay></div>` to custom markup for a read-only stay widget. It checks live glamping, chalet and villa availability and quotes as dates/guests change, and displays VAT and municipality fees. There is no booking submission action. See [stay integration](shades-booking-connector/README.md#service-stay-quotes-and-read-only-stay-form).
+
+## Stay calendar
+
+The read-only stay widget includes a live calendar. Choose accommodation, guests and nights; unavailable/closed/unverified check-in dates are disabled for the full stay range. Checkout is calculated automatically. Selection changes refresh availability and clear any invalid date. See [live stay calendar](shades-booking-connector/README.md#live-stay-calendar).
