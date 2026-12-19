@@ -1,4 +1,4 @@
-# Shades Booking Connector 1.3.1
+# Shades Booking Connector 1.3.2
 
 Connects an existing custom WordPress form to the Shades reservation service. Supports visit/stay availability and creation. The service saves requests in its existing dashboard and handles its receipt email. A reference means request received, not approved or paid.
 
@@ -152,3 +152,9 @@ The response contains `price` (before tax), `vatAmount`, `totalWithTaxes`, `curr
 **Service compatibility:** The original supplied backend ZIP has no quote endpoint. A matching read-only endpoint was added to the user's staging copy. A subsequent read-only check confirmed that the live service already provides `https://service.shadesbeach.com/Bookings/Requests/GetDynamicVisitPrice.php`. Its existing response omits `currency`; the connector normalizes that legacy Shades format to SAR. The installed WordPress connector successfully retrieved SAR 250 (217.39 + 32.61 VAT) for one adult male on 24 December 2026, without changing any live files, settings or bookings. The same staging selection returned SAR 0 from staging's current configured rates. This verifies that quote selection, not every live guest category or booking path. No staff credentials or employee configuration endpoints are used.
 
 The form's saved destination remains staging. Switching to live in plugin settings changes both booking and quote destinations; do this only when ready for real submissions. Services other than the verified hosts must provide the same compatible quote API.
+
+### Child categories
+
+Send `Kids 2-10` for the form's Kids (3–10) selection. Live expects this paid-child identifier. The connector maps it to `Under10` only for the known supplied local and staging base URLs, whose older service uses that category. The mapping is consistent in quote and creation payload validation; live child creation has not been tested or submitted. Explicit `Under10` input is preserved.
+
+Read-only form checks for 24 December 2026 Day Access: lady SAR 150, couple SAR 300, lady + child SAR 210, couple + child SAR 360, all available and including VAT. Child increment SAR 60. No booking was submitted; live creation remains excluded from the Local app HTTP helper.

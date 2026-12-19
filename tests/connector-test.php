@@ -220,4 +220,24 @@ foreach (array('{"price":-1,"vatAmount":0,"totalWithTaxes":0,"currency":"SAR"}',
 foreach (array(array('guests'=>array()),array('guests'=>array(array('gender'=>'Male','age'=>'Household Assistant'))),array('TimeSlot'=>'invalid')) as $bad) {
     check(is_wp_error(Shades_Booking_Connector::payload(array_merge($quote,$bad),'visit','quote')),'invalid pricing selection rejected');
 }
+reset_state();
+$kidQuote=array('SearchDate'=>'2027-01-07','TimeSlot'=>'Before6PM','guests'=>array(array('gender'=>'Male','age'=>'30+'),array('gender'=>'Female','age'=>'Kids 2-10')));
+$out=Shades_Booking_Connector::payload($kidQuote,'visit','quote');
+check(json_decode($out['GuestData'],true)[1]['age']==='Kids 2-10','live quote retains the paid child category');
+$child=array_merge($guest,array('isPrimary'=>false,'age'=>'Kids 2-10'));
+$family=array_merge($valid,array('guests'=>array($guest,$child)));
+$out=Shades_Booking_Connector::payload($family,'visit','create');
+check(json_decode($out['GuestData'],true)[1]['age']==='Kids 2-10','live creation payload uses the same child category as quote, without submitting');
+foreach (array(Shades_Booking_Connector::STAGING_BASE, Shades_Booking_Connector::LOCAL_BASE) as $base) {
+    $GLOBALS['options']['shades_booking_connector']=array('enabled'=>true,'target'=>'staging','base'=>$base);
+    $out=Shades_Booking_Connector::payload($kidQuote,'visit','quote');
+    check(json_decode($out['GuestData'],true)[1]['age']==='Under10','known legacy service quote maps the child category');
+    $out=Shades_Booking_Connector::payload($family,'visit','create');
+    check(json_decode($out['GuestData'],true)[1]['age']==='Under10','known legacy service creation payload maps consistently, without submitting');
+}
+$GLOBALS['options']['shades_booking_connector']=array('enabled'=>true,'target'=>'live','base'=>Shades_Booking_Connector::BASE);
+$kidQuote['guests'][1]['age']='Under10';
+check(json_decode(Shades_Booking_Connector::payload($kidQuote,'visit','quote')['GuestData'],true)[1]['age']==='Under10','explicit legacy free-child category is not relabeled');
+$primaryChild=array_merge($valid,array('guests'=>array(array_merge($guest,array('age'=>'Kids 2-10')))));
+check(is_wp_error(Shades_Booking_Connector::payload($primaryChild,'visit','create')),'child cannot be primary guest');
 echo "Passed $checks checks; no external HTTP calls made.\n";

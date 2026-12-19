@@ -1,8 +1,8 @@
-Support the existing live Shades price API without changing the live service.
+Correct child categories when quoting the existing live Shades service.
 
-- Accepts the existing live quote response, which omits a currency field; normalizes Shades prices to SAR while validating totals and explicit currencies.
-- Retains fresh service-backed quotes with no demo fallback, no quote caching and no booking creation.
-- Installed connector verified with anonymous category-only quote requests: staging SAR 0 and live SAR 250 for one adult male on 24 December 2026. The saved WordPress destination stays staging.
-- No live service files, settings or reservations were changed. This verifies the tested quote selection; it does not establish all live guest categories or booking paths.
+- Preserve Kids 2-10 for live quotes instead of sending the old free Under10 category.
+- Map the paid-child category to Under10 only for the known supplied local/staging service URLs.
+- Apply consistent category mapping in quote and booking payload validation. No live booking was submitted.
+- Verified read-only in Local WordPress for 24 December 2026 Day Access: lady SAR150, couple SAR300, lady + child SAR210, couple + child SAR360, all available and VAT-inclusive.
 
-Validation: 82 connector checks, 14 updater checks, JavaScript transport/calendar checks, 11 service calculator checks and form pricing adapter checks. WordPress form review visibly shows service rates.
+Validation: 90 connector checks, updater/transport/calendar checks and the form pricing adapter test. Local live creation endpoints remain blocked. No live service files or settings were changed.
