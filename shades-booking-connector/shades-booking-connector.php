@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Shades Booking Connector
  * Description: Connect custom WordPress forms to the existing Shades reservation service.
- * Version: 1.3.2
+ * Version: 1.3.3
  * Plugin URI: https://github.com/pmunankarmi/shades-booking
  * Update URI: https://github.com/pmunankarmi/shades-booking
  * Requires at least: 6.0
@@ -13,7 +13,7 @@
 defined('ABSPATH') || exit;
 
 final class Shades_Booking_Connector {
-    const VERSION = '1.3.2';
+    const VERSION = '1.3.3';
     const OPTION = 'shades_booking_connector';
     const NS = 'shades-booking/v1';
     const BASE = 'https://service.shadesbeach.com/';
@@ -210,6 +210,12 @@ final class Shades_Booking_Connector {
         return $age === 'Kids 2-10' && in_array(self::options()['base'], array(self::LOCAL_BASE, self::STAGING_BASE), true) ? 'Under10' : $age;
     }
 
+    private static function guest_ages() {
+        $ages = array('19-30','30+','11-18','Under10','Kids 2-10');
+        if (!in_array(self::options()['base'], array(self::LOCAL_BASE, self::STAGING_BASE), true)) { $ages[] = 'Household Assistant'; }
+        return $ages;
+    }
+
     public static function payload($data, $kind, $action) {
         if (!is_array($data)) { return self::invalid('Invalid booking data.'); }
         $out = array();
@@ -236,7 +242,7 @@ final class Shades_Booking_Connector {
             if (!is_array($guests) || count($guests) < 1 || count($guests) > 20) { return self::invalid('Choose 1–20 guest categories.'); }
             $clean = array();
             foreach ($guests as $guest) {
-                if (!is_array($guest) || !in_array($guest['gender'] ?? '', array('Male','Female'), true) || !in_array($guest['age'] ?? '', array('19-30','30+','11-18','Under10','Kids 2-10'), true)) { return self::invalid('Choose supported guest categories.'); }
+                if (!is_array($guest) || !in_array($guest['gender'] ?? '', array('Male','Female'), true) || !in_array($guest['age'] ?? '', self::guest_ages(), true)) { return self::invalid('Choose supported guest categories.'); }
                 $clean[] = array('gender'=>$guest['gender'], 'age'=>self::service_age($guest['age']));
             }
             if (in_array($data['TimeSlot'], array('HTPS','HTBS'), true) && count($clean) % 4 !== 0) { return self::invalid('High-table bookings require groups of four guests.'); }
@@ -264,7 +270,7 @@ final class Shades_Booking_Connector {
                 $g[$field] = sanitize_text_field((string) $guest[$field]);
                 if ($g[$field] === '' || strlen($g[$field]) > 254) { return self::invalid('Complete all guest fields with valid values.'); }
             }
-            if (!in_array($g['gender'], array('Male', 'Female'), true) || !in_array($g['age'], $g['isPrimary'] ? array('19-30', '30+') : array('19-30', '30+', 'Under10', '11-18', 'Kids 2-10'), true)) { return self::invalid('Choose a supported guest gender and age; the primary guest must be an adult.'); }
+            if (!in_array($g['gender'], array('Male', 'Female'), true) || !in_array($g['age'], $g['isPrimary'] ? array('19-30', '30+') : self::guest_ages(), true)) { return self::invalid('Choose a supported guest gender and age; the primary guest must be an adult.'); }
             $g['age'] = self::service_age($g['age']);
             $g['phone'] = preg_replace('/[\s()\-]/', '', $g['phone']);
             if (!is_email($g['email']) || !preg_match('/^\+?\d+$/', $g['phone']) || strlen($g['phone']) < 10 || strlen($g['ID']) !== 10) { return self::invalid('Each guest needs a valid email, phone and 10-character ID.'); }

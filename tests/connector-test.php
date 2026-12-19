@@ -217,7 +217,7 @@ foreach (array('{"price":-1,"vatAmount":0,"totalWithTaxes":0,"currency":"SAR"}',
     $GLOBALS['upstream']=array('status'=>200,'body'=>$bad);
     check(is_wp_error(Shades_Booking_Connector::handle(new Request($quote),'visit','quote')),'invalid quote fails without demo fallback');
 }
-foreach (array(array('guests'=>array()),array('guests'=>array(array('gender'=>'Male','age'=>'Household Assistant'))),array('TimeSlot'=>'invalid')) as $bad) {
+foreach (array(array('guests'=>array()),array('guests'=>array(array('gender'=>'Male','age'=>'unsupported'))),array('TimeSlot'=>'invalid')) as $bad) {
     check(is_wp_error(Shades_Booking_Connector::payload(array_merge($quote,$bad),'visit','quote')),'invalid pricing selection rejected');
 }
 reset_state();
@@ -240,4 +240,17 @@ $kidQuote['guests'][1]['age']='Under10';
 check(json_decode(Shades_Booking_Connector::payload($kidQuote,'visit','quote')['GuestData'],true)[1]['age']==='Under10','explicit legacy free-child category is not relabeled');
 $primaryChild=array_merge($valid,array('guests'=>array(array_merge($guest,array('age'=>'Kids 2-10')))));
 check(is_wp_error(Shades_Booking_Connector::payload($primaryChild,'visit','create')),'child cannot be primary guest');
+reset_state();
+$assistantQuote=array('SearchDate'=>'2027-01-07','TimeSlot'=>'Before6PM','guests'=>array(array('gender'=>'Female','age'=>'30+'),array('gender'=>'Female','age'=>'Household Assistant'),array('gender'=>'Male','age'=>'11-18')));
+$out=Shades_Booking_Connector::payload($assistantQuote,'visit','quote');
+check(!is_wp_error($out) && json_decode($out['GuestData'],true)[1]['age']==='Household Assistant','live assistant quote category supported');
+check(json_decode($out['GuestData'],true)[2]['age']==='11-18','young adult category retained');
+$assistantFamily=array_merge($valid,array('guests'=>array($guest,array_merge($guest,array('isPrimary'=>false,'age'=>'Household Assistant')))));
+$out=Shades_Booking_Connector::payload($assistantFamily,'visit','create');
+check(!is_wp_error($out) && json_decode($out['GuestData'],true)[1]['age']==='Household Assistant','assistant creation payload matches quote category without submission');
+foreach (array(Shades_Booking_Connector::STAGING_BASE, Shades_Booking_Connector::LOCAL_BASE) as $base) {
+    $GLOBALS['options']['shades_booking_connector']=array('enabled'=>true,'target'=>'staging','base'=>$base);
+    check(is_wp_error(Shades_Booking_Connector::payload($assistantQuote,'visit','quote')),'unsupported legacy assistant quote blocked without inventing a rate');
+    check(is_wp_error(Shades_Booking_Connector::payload($assistantFamily,'visit','create')),'unsupported legacy assistant creation payload blocked');
+}
 echo "Passed $checks checks; no external HTTP calls made.\n";

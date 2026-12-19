@@ -1,4 +1,4 @@
-# Shades Booking Connector 1.3.2
+# Shades Booking Connector 1.3.3
 
 Connects an existing custom WordPress form to the Shades reservation service. Supports visit/stay availability and creation. The service saves requests in its existing dashboard and handles its receipt email. A reference means request received, not approved or paid.
 
@@ -158,3 +158,9 @@ The form's saved destination remains staging. Switching to live in plugin settin
 Send `Kids 2-10` for the form's Kids (3–10) selection. Live expects this paid-child identifier. The connector maps it to `Under10` only for the known supplied local and staging base URLs, whose older service uses that category. The mapping is consistent in quote and creation payload validation; live child creation has not been tested or submitted. Explicit `Under10` input is preserved.
 
 Read-only form checks for 24 December 2026 Day Access: lady SAR 150, couple SAR 300, lady + child SAR 210, couple + child SAR 360, all available and including VAT. Child increment SAR 60. No booking was submitted; live creation remains excluded from the Local app HTTP helper.
+
+### Young adults and household assistants
+
+Use age `11-18` for young adults and `Household Assistant` for household assistants. The live service accepts both quote categories. The connector permits assistants as additional guests and forwards their explicit category, while retaining an adult primary guest requirement. The known old local/staging service does not support assistants, so those requests are rejected before upstream access, with no invented rate.
+
+Read-only live form checks for 24 December 2026 Day Access: lady + young adult SAR350, lady + assistant SAR210, lady + both SAR410, all available including VAT. The live breakdown identifies young adult unit173.91 before VAT (SAR200 gross) and assistant unit52.17 (SAR60 gross). These were availability and price checks only, with no guest details or booking submissions.
