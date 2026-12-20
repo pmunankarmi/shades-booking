@@ -1,0 +1,24 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+(async()=>{
+ const window={};vm.runInNewContext(fs.readFileSync(__dirname+'/../shades-booking-connector/assets/stay-booking.js','utf8'),{window,document:{querySelectorAll:()=>[]}});
+ const Submission=window.ShadesStayBooking.Submission;
+ const quote={price:100,vatAmount:15,municipalityFeeAmount:2.5,totalWithTaxes:118};
+ const selection={SearchType:'glamp-1',SearchDateStart:'2026-12-24',SearchDateEnd:'2026-12-25',SearchGuests:1};
+ const guests=[{isPrimary:true,forename:'Example',surname:'Guest',gender:'Female',age:'30+',phone:'0500000000',email:'example@example.com',ID:'0000000000'}];
+ let calls=[],available='Available',currentQuote=quote,response={Created:42},failure;
+ const api={newKey:()=> 'stable-test-key-1234',availability:async()=>({Result:available}),stayQuote:async()=>currentQuote,create:async(...args)=>{calls.push(args);if(failure)throw failure;return response;}};
+ const first=new Submission(api);
+ assert.equal(calls.length,0,'construction never submits');
+ await assert.rejects(first.submit(selection,guests,quote,false),/Confirm/);assert.equal(calls.length,0);
+ available='Closed';await assert.rejects(first.submit(selection,guests,quote,true),/no longer available/);assert.equal(calls.length,0);
+ available='Available';currentQuote={...quote,totalWithTaxes:130};await assert.rejects(first.submit(selection,guests,quote,true),error=>!!error.quote);assert.equal(calls.length,0,'price changes must not submit');
+ currentQuote=quote;const result=await first.submit(selection,guests,quote,true);
+ assert.equal(result.Created,42);assert.equal(calls.length,1);assert.equal(calls[0][0],'stay');assert.equal(calls[0][1].SearchType,'glamp-1');assert.equal(calls[0][1].guests[0].email,'example@example.com');assert.equal(calls[0][2],'stable-test-key-1234');
+ await assert.rejects(first.submit(selection,guests,quote,true),/already sending/);assert.equal(calls.length,1,'success cannot resubmit');
+ const uncertain=new Submission(api);failure=new Error('Connection lost');await assert.rejects(uncertain.submit(selection,guests,quote,true),/Connection lost/);assert.equal(uncertain.uncertain,true);
+ const before=calls.length;await assert.rejects(uncertain.submit(selection,guests,quote,true),/already sending/);assert.equal(calls.length,before,'unknown outcome blocks retries');
+ failure=Object.assign(new Error('Invalid phone'),{status:422});const rejected=new Submission(api);await assert.rejects(rejected.submit(selection,guests,quote,true),/Invalid phone/);assert.equal(rejected.uncertain,false);const key=rejected.key;
+ failure=null;await rejected.submit(selection,guests,quote,true);assert.equal(rejected.key,key,'definitive rejection preserves stable retry key');
+ let complete;const slowApi={...api,create:()=>new Promise(resolve=>complete=resolve)};const concurrent=new Submission(slowApi);const sending=concurrent.submit(selection,guests,quote,true);await new Promise(resolve=>setImmediate(resolve));await assert.rejects(concurrent.submit(selection,guests,quote,true),/already sending/);complete({Created:55});await sending;
+ console.log('Passed stay submission consent, fresh checks, price changes, success, stable-key, duplicate and uncertain-outcome tests. All creation calls were mocked; no external requests.');
+})().catch(error=>{console.error(error);process.exitCode=1;});

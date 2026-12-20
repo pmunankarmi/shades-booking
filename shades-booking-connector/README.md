@@ -1,4 +1,4 @@
-# Shades Booking Connector 1.5.0
+# Shades Booking Connector 1.6.0
 
 Connects an existing custom WordPress form to the Shades reservation service. Supports visit/stay availability and creation. The service saves requests in its existing dashboard and handles its receipt email. A reference means request received, not approved or paid.
 
@@ -165,29 +165,24 @@ Use age `11-18` for young adults and `Household Assistant` for household assista
 
 Read-only live form checks for 24 December 2026 Day Access: lady + young adult SAR350, lady + assistant SAR210, lady + both SAR410, all available including VAT. The live breakdown identifies young adult unit173.91 before VAT (SAR200 gross) and assistant unit52.17 (SAR60 gross). These were availability and price checks only, with no guest details or booking submissions.
 
-## Service stay quotes and read-only stay form
+## Stay form: availability, quotes and booking requests
 
-Add `<div data-shades-stay></div>` to custom markup to show the read-only stay widget. It includes Glamping (glamp-1), Chalet (chalet-1) and Villa (villa-1), check-in/out and 1–2 guests. The widget checks fresh availability and pricing after input changes, debounces requests, removes old results immediately, and ignores outdated responses. It has no booking creation action, form submission or guest identity fields. It shows the service's room price, VAT, municipality fee and total with two decimal places. No demo rates, cached stay prices, unverified deposits or inferred nightly rate breakdowns are used.
+Add `<div data-shades-stay></div>` to custom markup. The stay form supports glamping, chalet and villa selections,1–2 guests and1–14 nights. It checks the complete stay range in a live calendar, disables closed/sold-out/unverified dates, calculates checkout and requests service prices. Availability refreshes after type/guests/nights changes and invalidated selections/old quotes are cleared. No demo prices or unverified deposits are added. VAT, municipality fee and gross total come from the selected service.
 
-Programmatic integration:
-```js
-const selection = { SearchType:'glamp-1', SearchDateStart:'2026-12-24', SearchDateEnd:'2026-12-25', SearchGuests:2 };
-const [availability, quote] = await Promise.all([
-  ShadesBooking.availability('stay', selection),
-  ShadesBooking.stayQuote(selection)
-]);
-```
+`ShadesBooking.stayCalendar(dates, guests, type, nights)` calls `POST stay/calendar`. Batches contain1–7 check-in dates. The30-second availability cache is isolated by service/type/nights/guests/date and browser concurrency is limited to2 stay batches. `ShadesStayCalendar` checks dates up to3 months ahead, ignores stale/mismatched responses and keeps errors disabled. Final submission rechecks availability without this calendar cache.
 
-`POST /wp-json/shades-booking/v1/stay/quote` calls `Bookings/Requests/GetDynamicStayPrice.php` on the saved service base. It validates the dates, type and 1–20 guest count, caps quote duration at14 nights, and uses the existing signed session/rate limit. It forwards one empty anonymous guest object per requested guest (`GuestData=[{},{}]` for two guests), as required by the live API. Caller-provided identities, referral codes and personal data are excluded. It creates no records or submission locks. `price`, `vatAmount`, `municipalityFeeAmount` and `totalWithTaxes` are validated and totals reconciled using service rounding. Missing fees, inconsistent totals or failures block the quote; there is no fallback price. Existing booking routes are unchanged.
+`ShadesBooking.stayQuote(selection)` calls `POST stay/quote` and the selected service's `Bookings/Requests/GetDynamicStayPrice.php`. The plugin validates dates/type/guests, limits quotes to14 nights and forwards anonymous empty guest objects matching the guest count. No names/contact details/IDs are sent for price checks. Quotes are uncached, create no submission locks, and fail on missing fees/inconsistent totals rather than falling back to demo prices.
 
-Verified in the local WordPress stay preview against live for 24–25 December 2026, two guests: glamping SAR1350, chalet SAR2300, villa SAR5150, all Available with tax/fee breakdowns. Also verified guest count refresh and a two-night villa quote SAR10300. No booking was submitted and no live service files/settings were modified. The local helper permits read-only live endpoints and still blocks live creation. The older supplied staging service has no stay quote API; this feature requires the existing live API or another compatible service.
+### Submit a stay request
 
-## Live stay calendar
+After a valid quote, Continue to guest details opens the required guest fields. Review booking request creates a local review of the selection, guest names and live total. Consent starts unchecked. Only a deliberate click on Submit booking request calls the submission controller; loading, changing inputs, checking prices and reviewing never create a booking. No payment is collected by this form.
 
-The read-only stay widget now uses an availability calendar for check-in, plus a nights selector; checkout is calculated and both date fields are read-only. Each check-in is enabled only after the service confirms the **whole selected stay range**. Closed, sold-out, past, checking and error dates are disabled. Changing accommodation, guest count or duration immediately disables unverified dates and clears old quotes; invalidated selections are cleared. No booking action is added.
+Before creation, the controller checks fresh availability and the service price. A price change updates the review and requires consent and another explicit click; an unavailable stay clears the quote and refreshes the calendar. Each payload uses a stable submission key. Concurrent clicks and repeat submissions after success are blocked. Network failures,5xx responses and uncertain/duplicate results after creation freeze further submission and tell the guest to contact Shades; there is no automatic retry.
 
-`ShadesBooking.stayCalendar(dates, guests, type, nights)` calls `POST stay/calendar`. Send 1–7 check-in dates, a supported SearchType, 1–20 SearchGuests and 1–14 Nights. The route checks GetStayAvailabilityForDate.php for each complete check-in→checkout range. The response includes Dates, SearchType, Nights, SearchGuests and CacheSeconds30. The 30-second availability cache is isolated by service URL, type, duration, guests and date. Errors are not cached.
+The creation path is `ShadesBooking.create('stay', payload, key)` → `POST /wp-json/shades-booking/v1/stay/create` → the configured service base + `Bookings/Requests/CreateStay.php`. The WordPress route validates consent, future dates, accommodation and guest fields, derives searchDays from dates, forwards only allowed fields and retains existing atomic duplicate/uncertainty locks. A confirmed positive Created reference is displayed as a request awaiting Shades review. A new request does not mean approval or payment confirmation. The live URL is https://service.shadesbeach.com/Bookings/Requests/CreateStay.php.
 
-`ShadesStayCalendar` reuses the visit calendar renderer with an independent stay availability store. Requests are limited to two concurrent batches across stay contexts, up to seven dates each. The visible calendar checks up to three months ahead. Unknown/context-mismatched/older responses cannot enable dates or overwrite a newer selection. Final quote review rechecks availability freshly. Stay price quotes remain uncached.
+### Verification and limits
 
-Live verification on20 December2026: glamping, chalet and villa calendars show26–27 December as Closed and disabled. A two-night glamping stay also disables25 December; switching a selected25 December chalet check-in from one night to two clears the date fields and hides the previous quote. Available24 December selections still quote glamping1350/chalet2300/villa5150 for one night and two guests. Guest-count changes also rechecked the calendar. No booking submitted or live backend modified.
+Availability and prices have been checked in the live WordPress form. The guest/detail/review UI was verified with fictional preview data, consent left unchecked, Submit never clicked, and all preview guest fields cleared by reload. Submission success, errors, price changes, stable keys, double clicks and uncertainty were tested with mocked API responses only. **No live stay booking was submitted; end-to-end live creation/approval/email behavior remains unverified.** The live backend was not modified.
+
+The local macOS HTTPS helper permits the exact live CreateStay endpoint for this explicitly enabled flow, while live CreateVisit remains excluded. This local helper is not distributed with the public plugin.

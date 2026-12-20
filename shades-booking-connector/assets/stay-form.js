@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  // Price checks only. This component has no booking-creation action.
+  // Availability and quote component. Booking requests require the separate explicit review action.
   class StayRequest {
     constructor(api, onState) { this.api = api; this.onState = onState; this.sequence = 0; }
     invalidate() { this.sequence++; this.onState({status:'empty'}); }
@@ -41,7 +41,7 @@
       '<div><dt>Municipality fee</dt><dd data-charge="municipalityFeeAmount"></dd></div>' +
       '<div class="shades-stay-total"><dt>Total including taxes</dt><dd data-charge="totalWithTaxes"></dd></div></dl>' +
       '<p>Quote from Shades. Prices and availability may change until your reservation is confirmed.</p></div>' +
-      '<p class="shades-stay-help">Availability and price preview only. This form does not submit bookings.</p>';
+      '<p class="shades-stay-help">Checking availability and prices does not create a booking. Guest details and confirmation are required to send a request.</p>';
     const type = root.querySelector('[data-stay-type]'), start = root.querySelector('[data-stay-in]');
     const nights = root.querySelector('[data-stay-nights]');
     const end = root.querySelector('[data-stay-out]'), guests = root.querySelector('[data-stay-guests]');
@@ -53,6 +53,7 @@
     let timer, calendar;
     const money = value => 'SAR ' + Number(value).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
     const request = new StayRequest(window.ShadesBooking, state => {
+      root.dispatchEvent(new CustomEvent('shades:stay-quote',{detail:state}));
       result.hidden = true;
       root.setAttribute('aria-busy', state.status === 'loading' ? 'true' : 'false');
       refresh.disabled = state.status === 'loading';

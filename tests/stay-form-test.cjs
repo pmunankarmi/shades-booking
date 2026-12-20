@@ -17,7 +17,7 @@ const fs=require('node:fs'), vm=require('node:vm'), assert=require('node:assert/
   const fifth=req.load({SearchGuests:2});pending[4].reject(new Error('Service unavailable'));await fifth;
   assert.equal(states.at(-1).status,'error');assert.equal(states.at(-1).message,'Service unavailable');
   const source=fs.readFileSync(__dirname+'/../shades-booking-connector/assets/stay-form.js','utf8');
-  assert.ok(!source.includes('.create('),'the quote widget must not create bookings');
+  assert.ok(!source.includes('.create('),'the availability component must not create bookings');
   assert.ok(!source.includes('type="submit"'),'the quote widget has no submit button');
   console.log('Passed stay quote refresh, failure, invalidation, stale-response and no-submission checks.');
 })();

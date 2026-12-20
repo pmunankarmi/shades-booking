@@ -1,10 +1,9 @@
-Connect the stay calendar to live availability for the full stay range.
+Connect the WordPress stay form to the live booking-creation endpoint, without creating a live booking during implementation.
 
-- Adds stay/calendar and ShadesStayCalendar for glamping, chalets and villas. Checks each check-in against the selected accommodation, guest count and number of nights.
-- Disables closed, sold-out, past and unverified/error dates. Checkout is calculated from an available check-in and1–14 nights.
-- Rechecks on type, guest or duration changes, clears invalid selections/old quotes, and ignores stale or mismatched responses.
-- Batches up to7 dates, limits stay requests to2 concurrent batches and caches availability for30 seconds per service/type/nights/guests/date. Price quotes remain fresh.
+- Adds guest details, local review, unchecked consent and an explicit Submit booking request button after a valid service quote.
+- Rechecks live availability/price before creation. Changed prices require renewed review; closed stays refresh the calendar.
+- Uses stable submission keys, blocks simultaneous/repeated submissions and freezes retries after uncertain creation outcomes.
+- Sends validated stay data through the existing WordPress stay/create route to the configured CreateStay.php endpoint; derives searchDays from dates. Shows the returned request reference without implying approval/payment.
+- No payment collection, automatic creation or automatic retry. Preview guest data is not persisted in browser storage.
 
-Live browser verification:26–27 December disabled as Closed;25 December disabled for a two-night stay. Changing a selected Friday stay to two nights clears both dates and hides the quote. Glamping/chalet/villa quotes and guest refresh verified. No booking submitted; live service unchanged.
-
-Validation:128 connector checks, updater/transport tests, visit and stay calendar disabled-date/cache/concurrency/race/failure tests, stay quote controller tests and package build.
+Validation: guest/detail/review UI checked with fictional preview data then cleared; Submit was never clicked. Creation was exercised only with mocked API responses. No live booking created or live service files/settings changed. End-to-end live creation remains unverified by design.

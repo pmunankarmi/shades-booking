@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Shades Booking Connector
  * Description: Connect custom WordPress forms to the existing Shades reservation service.
- * Version: 1.5.0
+ * Version: 1.6.0
  * Plugin URI: https://github.com/pmunankarmi/shades-booking
  * Update URI: https://github.com/pmunankarmi/shades-booking
  * Requires at least: 6.0
@@ -13,7 +13,7 @@
 defined('ABSPATH') || exit;
 
 final class Shades_Booking_Connector {
-    const VERSION = '1.5.0';
+    const VERSION = '1.6.0';
     const OPTION = 'shades_booking_connector';
     const NS = 'shades-booking/v1';
     const BASE = 'https://service.shadesbeach.com/';
@@ -109,6 +109,7 @@ final class Shades_Booking_Connector {
         wp_enqueue_script('shades-visit-calendar', plugins_url('assets/visit-calendar.js', __FILE__), array('shades-booking-connector'), self::VERSION, true);
         wp_enqueue_script('shades-stay-calendar', plugins_url('assets/stay-calendar.js', __FILE__), array('shades-booking-connector', 'shades-visit-calendar'), self::VERSION, true);
         wp_enqueue_script('shades-stay-form', plugins_url('assets/stay-form.js', __FILE__), array('shades-booking-connector', 'shades-stay-calendar'), self::VERSION, true);
+        wp_enqueue_script('shades-stay-booking', plugins_url('assets/stay-booking.js', __FILE__), array('shades-stay-form'), self::VERSION, true);
         wp_enqueue_style('shades-stay-form', plugins_url('assets/stay-form.css', __FILE__), array(), self::VERSION);
         wp_enqueue_style('shades-visit-calendar', plugins_url('assets/visit-calendar.css', __FILE__), array(), self::VERSION);
     }
@@ -267,6 +268,7 @@ final class Shades_Booking_Connector {
             if (in_array($data['TimeSlot'], array('HTPS','HTBS'), true) && count($clean) % 4 !== 0) { return self::invalid('High-table bookings require groups of four guests.'); }
             return array('SearchDate'=>$out['SearchDate'], 'TimeSlot'=>$data['TimeSlot'], 'GuestData'=>wp_json_encode($clean));
         }
+        if ($kind === 'stay' && $action === 'create') { $out['searchDays'] = (new DateTime($out['SearchDateStart']))->diff(new DateTime($out['SearchDateEnd']))->days; }
         if (empty($data['agreement']) || !in_array($data['agreement'], array(true, 'true', '1', 1, 'on'), true)) { return self::invalid('Please accept the booking terms.'); }
         if (!empty($data['website'])) { return self::invalid('Unable to submit this form.'); }
         if ($kind === 'visit') {
