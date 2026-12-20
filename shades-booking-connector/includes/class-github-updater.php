@@ -19,7 +19,7 @@ final class Shades_Booking_GitHub_Updater {
     }
 
     public static function links($links) {
-        array_unshift($links, '<a href="' . esc_url(admin_url('options-general.php?page=shades-booking')) . '">Settings</a>');
+        array_unshift($links, '<a href="' . esc_url(admin_url('admin.php?page=shades-booking')) . '">Settings</a>');
         return $links;
     }
 

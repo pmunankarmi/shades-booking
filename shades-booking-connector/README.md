@@ -186,3 +186,7 @@ The creation path is `ShadesBooking.create('stay', payload, key)` → `POST /wp-
 Availability and prices have been checked in the live WordPress form. The guest/detail/review UI was verified with fictional preview data, consent left unchecked, Submit never clicked, and all preview guest fields cleared by reload. Submission success, errors, price changes, stable keys, double clicks and uncertainty were tested with mocked API responses only. **No live stay booking was submitted; end-to-end live creation/approval/email behavior remains unverified.** The live backend was not modified.
 
 The local macOS HTTPS helper permits the exact live CreateStay endpoint for this explicitly enabled flow, while live CreateVisit remains excluded. This local helper is not distributed with the public plugin.
+
+Admin navigation: **Shades Booking → Connector Settings**. When the staging reports plugin is active, **Shades Booking → Staging Reports** appears in the same menu. Old Settings bookmarks redirect to the dedicated admin page.
+
+Version 1.7.0 includes the staging-only reports page. Open **Shades Booking → Staging Reports** and sign in with an existing staging employee account. Reports use a separate temporary staff session and always target staging, regardless of the booking form destination. Membership expiry is calculated in WordPress; unavailable source fields are explicitly identified. If the standalone reports plugin is already active, it supplies the page without a duplicate.

@@ -1,9 +1,9 @@
-Connect the WordPress stay form to the live booking-creation endpoint, without creating a live booking during implementation.
+Adds a dedicated Shades Booking admin menu and includes staging reports in the connector update.
 
-- Adds guest details, local review, unchecked consent and an explicit Submit booking request button after a valid service quote.
-- Rechecks live availability/price before creation. Changed prices require renewed review; closed stays refresh the calendar.
-- Uses stable submission keys, blocks simultaneous/repeated submissions and freezes retries after uncertain creation outcomes.
-- Sends validated stay data through the existing WordPress stay/create route to the configured CreateStay.php endpoint; derives searchDays from dates. Shows the returned request reference without implying approval/payment.
-- No payment collection, automatic creation or automatic retry. Preview guest data is not persisted in browser storage.
+- Moves connector settings out of Settings; adds Staging Reports under the same menu. Old admin bookmarks redirect to the new pages.
+- Includes the supplied reports layout connected to existing staging employee endpoints, with administrator-only access and temporary encrypted staff sessions. No password is saved.
+- Calculates membership expiry in WordPress using the existing service card rules. Labels unavailable payment methods, sale timestamps, renewal history and approval data.
+- Preserves the reports session when an individual endpoint denies access; verifies invoice access during sign-in and displays persistent connection errors.
+- Avoids duplicate reports when the standalone staging reports plugin is active. Reports always use staging, independently of the booking destination.
 
-Validation: guest/detail/review UI checked with fictional preview data then cleared; Submit was never clicked. Creation was exercised only with mocked API responses. No live booking created or live service files/settings changed. End-to-end live creation remains unverified by design.
+Validation: connector and updater tests, JavaScript booking/calendar tests, and reports mapping/expiry/session/privacy/rendering tests. Local WordPress menu, redirects, connection refresh, test invoices and calculated membership expiry were verified. No live booking or live service changes were made.

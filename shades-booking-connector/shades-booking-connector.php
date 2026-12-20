@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Shades Booking Connector
  * Description: Connect custom WordPress forms to the existing Shades reservation service.
- * Version: 1.6.0
+ * Version: 1.7.0
  * Plugin URI: https://github.com/pmunankarmi/shades-booking
  * Update URI: https://github.com/pmunankarmi/shades-booking
  * Requires at least: 6.0
@@ -13,7 +13,7 @@
 defined('ABSPATH') || exit;
 
 final class Shades_Booking_Connector {
-    const VERSION = '1.6.0';
+    const VERSION = '1.7.0';
     const OPTION = 'shades_booking_connector';
     const NS = 'shades-booking/v1';
     const BASE = 'https://service.shadesbeach.com/';
@@ -23,6 +23,7 @@ final class Shades_Booking_Connector {
     public static function boot() {
         add_action('admin_menu', array(__CLASS__, 'menu'));
         add_action('admin_init', array(__CLASS__, 'settings'));
+        add_action('admin_menu', array(__CLASS__, 'legacy_admin_redirect'), 0);
         add_action('rest_api_init', array(__CLASS__, 'routes'));
         add_action('wp_enqueue_scripts', array(__CLASS__, 'assets'));
         add_filter('rest_post_dispatch', array(__CLASS__, 'no_cache'), 10, 3);
@@ -54,7 +55,15 @@ final class Shades_Booking_Connector {
     }
 
     public static function menu() {
-        add_options_page('Shades Booking', 'Shades Booking', 'manage_options', 'shades-booking', array(__CLASS__, 'page'));
+        add_menu_page('Shades Booking Connector', 'Shades Booking', 'manage_options', 'shades-booking', array(__CLASS__, 'page'), 'dashicons-calendar-alt', 26);
+        add_submenu_page('shades-booking', 'Shades Booking Connector', 'Connector Settings', 'manage_options', 'shades-booking', array(__CLASS__, 'page'));
+    }
+
+    public static function legacy_admin_redirect() {
+        global $pagenow;
+        if ($pagenow === 'options-general.php' && ($_GET['page'] ?? '') === 'shades-booking' && current_user_can('manage_options')) {
+            wp_safe_redirect(admin_url('admin.php?page=shades-booking')); exit;
+        }
     }
 
     public static function settings() {
@@ -393,3 +402,10 @@ add_action('shades_booking_unlock', function ($key) { if (strpos($key, 'shades_l
 Shades_Booking_Connector::boot();
 require_once __DIR__ . '/includes/class-github-updater.php';
 Shades_Booking_GitHub_Updater::boot(__FILE__);
+
+// Load after standalone plugins to avoid duplicate reports classes and menus.
+add_action('plugins_loaded', function () {
+    if (!class_exists('Shades_Staging_Reports')) {
+        require_once __DIR__ . '/includes/staging-reports/shades-staging-reports.php';
+    }
+}, 20);

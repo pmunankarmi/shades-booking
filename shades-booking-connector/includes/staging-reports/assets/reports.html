@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Sales reports | Shades Beach</title><style>/* Sales reports. Shades' turquoise and gray; the system's own font, so columns of numbers stay sharp on every computer. */
+:root{--teal:#52C3BE;--teal-d:#436964;--deep:#3B5551;--bar:#51928E;--soft:#E9F5F4;--ink:#33302F;--ink-2:#595654;--mute:#6B6967;--line:#DEDEDE;--line-2:#BDBDBD;--paper:#fff;--bg:#F6F6F6;--warn:#8A4B00;--warn-bg:#FFF4E2;--bad:#B02A2A;--r:10px;--font:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color-scheme:light}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.45 var(--font);-webkit-font-smoothing:antialiased}
+h1,h2,p,ul,dl,dd,fieldset{margin:0;padding:0}
+ul{list-style:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+a{color:var(--teal-d)}
+:focus-visible{outline:2px solid var(--bar);outline-offset:2px;border-radius:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.on-paper{display:none}
+
+.sample{background:var(--warn-bg);color:var(--warn);text-align:center;padding:8px 16px;font-size:14px}
+.top{display:flex;align-items:center;gap:8px 32px;background:var(--paper);border-bottom:1px solid var(--line);padding:0 clamp(16px,3vw,32px);flex-wrap:wrap}
+.logo{display:block;padding:12px 0}.logo img{display:block;height:34px;width:auto}
+.top nav{display:flex;gap:4px;align-self:stretch}
+.top nav button{display:flex;align-items:center;gap:8px;padding:0 14px;min-height:58px;font-weight:500;color:var(--ink-2);border-bottom:3px solid transparent;border-top:3px solid transparent}
+.top nav button:hover{color:var(--ink)}
+.top nav [aria-current]{color:var(--ink);border-bottom-color:var(--teal);font-weight:600}
+.dot{background:var(--warn-bg);color:var(--warn);font-size:12.5px;font-weight:600;border-radius:20px;padding:1px 8px;font-variant-numeric:tabular-nums}
+.me{margin-inline-start:auto;display:flex;gap:18px;align-items:center;font-size:14px;color:var(--mute)}
+main{max-width:1320px;margin:0 auto;padding:24px clamp(16px,3vw,32px) 64px;transition:opacity .15s}
+main.is-busy{opacity:.55;pointer-events:none}
+.wait,.none,.stop{padding:64px 16px;text-align:center;color:var(--mute)}
+.stop{color:var(--ink);display:grid;gap:16px;justify-items:center}
+
+.period{display:flex;align-items:end;gap:12px 28px;flex-wrap:wrap;margin-bottom:22px}
+.period h1{font-size:24px;line-height:42px;font-weight:600;letter-spacing:-.01em}
+.when{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.range{font-weight:500;color:var(--ink-2);line-height:42px}
+.out{margin-inline-start:auto;display:flex;gap:10px}
+.f{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.f small{font-size:13px}
+.f input,.f select,.f textarea,td select{font-size:15px;color:var(--ink);background:var(--paper);border:1px solid var(--line-2);border-radius:8px;min-height:42px;padding:8px 12px;width:100%}
+.f textarea{line-height:1.5;resize:vertical}
+select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23595654' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 12px center!important;padding-inline-end:34px!important;text-overflow:ellipsis}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:8px 16px;border-radius:8px;border:1px solid var(--deep);background:var(--deep);color:#fff;font-weight:500;text-decoration:none;white-space:nowrap}
+.btn:hover{background:#2E4340}
+.btn[disabled]{opacity:.5;cursor:default}
+.btn-line{background:var(--paper);color:var(--ink);border-color:var(--line-2)}.btn-line:hover{background:var(--bg);border-color:var(--mute)}
+.btn-bad{background:none;border-color:transparent;color:var(--bad);margin-inline-end:auto;padding-inline:0}.btn-bad:hover{background:none;text-decoration:underline}
+
+section{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:20px 22px;margin-bottom:18px;min-width:0}
+h2{font-size:16.5px;font-weight:600;margin-bottom:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:20px 28px}
+.kpis dt{color:var(--mute);font-size:14px}
+.kpis dd b{display:block;font-size:25px;line-height:1.25;font-weight:600;letter-spacing:-.015em;white-space:nowrap}
+.ch{display:block;font-weight:600;font-size:14px;color:var(--ink-2)}.ch small{font-weight:400;font-size:13px;color:var(--mute);margin-inline-start:7px;white-space:nowrap}
+.ch.is-good{color:var(--teal-d)}.ch.is-bad{color:var(--bad)}
+.check{background:var(--warn-bg);border-color:#F0D9B5;padding-bottom:10px}
+.check h2{margin-bottom:2px;color:var(--warn)}
+.check li+li{border-top:1px solid #F0D9B5}
+.check button{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;padding:10px 0;min-height:44px}
+.check button:hover span{text-decoration:underline}
+.check .ic{color:var(--warn)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-bottom:18px}.two section{margin:0}
+.more-r{display:inline-flex;align-items:center;gap:2px;font-size:14px;white-space:nowrap}.more-r .ic{width:15px;height:15px}
+.up{display:flex;align-items:center;gap:4px;width:100%;margin:-6px 0 -10px;color:var(--teal-d);font-weight:500;min-height:32px}.up:hover{text-decoration:underline;text-underline-offset:3px}.up .ic{width:16px;height:16px}
+.period .q{width:100%;order:3;color:var(--ink-2);margin-top:-4px}.period:has(.q) .when{order:4}.period:has(.q) .out{order:5}
+.period:has(.q) h1{width:100%;line-height:1.2}
+
+.library{columns:2;column-gap:18px}.library section{break-inside:avoid;padding-bottom:8px}.library h2{margin-bottom:4px}
+.library li+li{border-top:1px solid var(--line)}
+.library button{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;padding:12px 0;min-height:56px}
+.library b{display:block;font-weight:600}.library small{display:block;font-size:14px;color:var(--ink-2)}.library .ic{color:var(--mute)}
+.library button:hover b{color:var(--teal-d);text-decoration:underline;text-underline-offset:3px}
+
+.report>*+*{margin-top:22px}.report .block h2{margin-bottom:6px}.part-h{font-size:21px;letter-spacing:-.01em}
+.say{font-size:17px;font-weight:500}.note{color:var(--mute);font-size:14px;max-width:80ch}.note+.note{margin-top:4px!important}
+.rep .tx{min-width:110px;overflow-wrap:break-word}.rep .first{min-width:104px;overflow-wrap:break-word}.top-figs .note{margin-top:16px}.report>.sr+*{margin-top:0}.rep .t{font-weight:600}.chg{color:var(--ink-2)}
+.is-cut{display:none}
+.key{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:13.5px;color:var(--ink-2);margin-bottom:8px}
+.key span::before{content:"";display:inline-block;vertical-align:middle;margin-inline-end:8px}.k-now::before{width:12px;height:12px;border-radius:3px;background:var(--bar)}.k-was::before{width:18px;border-top:2px solid var(--mute)}
+.heat{table-layout:fixed;min-width:720px;border-collapse:separate;border-spacing:2px;font-size:13px}.heat th{border:0;padding:6px 4px;text-align:center}.heat tbody th{text-align:start;color:var(--ink);font-size:14px}.heat th:first-child{width:96px}
+.heat td{border:0;padding:9px 2px;text-align:center;border-radius:4px;font-variant-numeric:tabular-nums}
+
+.scroll{overflow-x:auto;margin:0 -22px;padding:0 22px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{font-weight:500;font-size:13px;color:var(--mute);text-align:start;padding:8px 12px 8px 0;border-bottom:1px solid var(--line-2);white-space:nowrap;vertical-align:bottom}
+td{padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+th:last-child,td:last-child{padding-inline-end:0}
+.n{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+.n+td:not(.n):not(.bar),.n+th:not(.n):not(.bar-h){padding-inline-start:16px}
+tfoot td{font-weight:600;border-top:1px solid var(--line-2);border-bottom:0}
+th button{color:inherit;font-weight:500}th button:hover{color:var(--ink)}
+th[aria-sort] button{color:var(--ink);font-weight:600}
+th[aria-sort=ascending] button::after{content:" ↑"}th[aria-sort=descending] button::after{content:" ↓"}
+.link{color:var(--teal-d);font-weight:500;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px;transition:text-decoration-color .12s}
+.link:hover{text-decoration-color:currentColor}
+.bars td{vertical-align:middle}
+.bars td:first-child{white-space:nowrap}
+.bar,.bar-h{width:34%;min-width:110px}
+.bar i{display:block;height:16px;background:var(--bar);border-radius:0 4px 4px 0;min-width:2px}
+.bars tr:hover .bar i{background:var(--teal-d)}
+.is-need .link,.is-need{color:var(--warn)}
+.is-need .bar i{background:#C98A3A}
+
+.plot{position:relative}.plot svg{display:block;max-width:100%}
+.plot text{font:400 12px var(--font);fill:var(--mute);font-variant-numeric:tabular-nums}
+.grid{stroke:#E8E8E8}.base{stroke:var(--line-2)}
+.was,.ring{fill:none;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}.was{stroke:var(--mute);stroke-width:2}.ring{stroke:#fff;stroke-width:5}
+.col{outline:none}.col path{fill:var(--bar)}.col:hover path,.col:focus-visible path{fill:var(--deep)}
+.col:hover rect,.col:focus-visible rect{fill:rgba(82,195,190,.12)}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;border-radius:8px;padding:8px 12px;font-size:13px;white-space:nowrap;display:grid}
+.tip b{font-size:15px}.tip .w2{margin-top:6px;font-size:13.5px}
+
+.filters{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:14px}
+.filters .f{flex:0 1 170px}.filters .f-q{flex:1 1 240px;max-width:360px}
+.clear{color:var(--teal-d);font-weight:500;min-height:42px;text-decoration:underline;text-underline-offset:3px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 12px;border-radius:8px;background:var(--soft);font-weight:500}
+.chip .ic{width:14px;height:14px}
+.sums{display:flex;flex-wrap:wrap;gap:4px 26px;margin-bottom:12px;color:var(--ink-2)}.sums b{color:var(--ink);font-variant-numeric:tabular-nums}
+main>.scroll{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);margin:0;padding:4px 20px}
+.list{font-size:14px}
+.list .d{white-space:nowrap}.list .d span{color:var(--mute);margin-inline-start:4px}
+.w{min-width:170px;overflow-wrap:anywhere}.list .w span{display:block;color:var(--mute);font-size:13px}
+.list .t{font-weight:600}
+.cat{font-weight:500;border-bottom:1px dashed var(--line-2);line-height:1.35}.cat:hover{border-bottom:1px solid var(--bar);color:var(--teal-d)}
+.cat.is-need{color:var(--warn);border-color:#C98A3A}
+.list tbody tr:hover td{background:#FAFCFC}
+.st{white-space:nowrap;color:var(--warn);font-weight:500}.st.is-paid{color:var(--teal-d)}
+.more{display:flex;margin:16px auto 0}
+
+.hint{color:var(--ink-2);margin:-6px 0 8px}
+.need td{vertical-align:middle}.need td select,.need td .btn{width:210px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:8px}.row h2{margin:0}
+.cats td:first-child{white-space:nowrap;padding-inline-end:28px}
+.how{color:var(--ink-2);font-size:14px;width:60%;min-width:260px}.how>span{display:block}.how>span+span{margin-top:4px}
+.tag{display:inline-flex;align-items:center;gap:4px;background:var(--soft);border-radius:6px;padding:1px 4px 1px 8px;margin:2px 4px 2px 0;color:var(--ink)}
+.tag button{display:grid;place-items:center;width:24px;height:24px}.tag .ic{width:12px;height:12px}
+
+dialog{border:0;border-radius:14px;padding:0;width:min(460px,calc(100vw - 32px));color:var(--ink);box-shadow:0 24px 70px -20px rgba(0,0,0,.45)}
+dialog::backdrop{background:rgba(34,32,31,.45)}
+dialog form{padding:24px}
+dialog h2{font-size:19px}dialog form>div:not(.foot){display:grid;gap:16px}
+.of bdi{display:block;font-weight:600}.of span{color:var(--mute)}
+fieldset{border:0;display:grid;gap:2px}fieldset label{display:flex;gap:10px;align-items:start;padding:8px 0}fieldset input{margin:3px 0 0;width:17px;height:17px;accent-color:var(--deep)}fieldset small{display:block;color:var(--mute);font-size:13px}
+.foot{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+.toast{display:block;margin:0;border:0;inset:auto;width:max-content;position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;opacity:0;visibility:hidden;transition:.2s;max-width:calc(100vw - 32px);z-index:2147483647}
+.toast.is-on{opacity:1;visibility:visible;transform:translate(-50%,0)}.toast.is-bad{background:var(--bad)}
+.denied{max-width:520px;text-align:center;padding-top:96px;display:grid;gap:16px;justify-items:center}.denied img{height:44px}.denied h1{font-size:24px}
+
+@media (max-width:899px){.two{grid-template-columns:minmax(0,1fr)}.library{columns:1}.me span{display:none}}
+@media (max-width:699px){
+  .top{padding-top:4px}.logo{padding:8px 0 4px}.me{font-size:13px}.top nav{order:3;width:100%;gap:0}.top nav button{flex:1 1 auto;justify-content:center;gap:5px;min-height:48px;padding:0 2px;font-size:14px}.top .dot{padding:0 6px}
+  main{padding-top:18px}.period h1{width:100%;line-height:1.2}.when{flex:1 1 100%}.when .f{flex:1 1 130px}.out{margin:0;width:100%}.out .btn{flex:1}
+  section{padding:16px}.scroll{margin:0 -16px;padding:0 16px}
+  .kpis{grid-template-columns:1fr 1fr;gap:16px 14px}.kpis dd b{font-size:21px}.ch small{display:block;margin:0}.up{margin:0}.period .q{order:0;margin:-6px 0 0}.rep{font-size:14px}.rep .first,.rep th:first-child,.heat th:first-child{position:sticky;left:-16px;background:var(--paper);z-index:1;padding-inline-start:16px;margin:0}.rep,.heat{margin-inline-start:-16px;width:calc(100% + 16px)}.heat th:first-child{width:112px}.rep th{white-space:normal;vertical-align:bottom}
+  .bar,.bar-h{display:none}.filters .f,.filters .f-q{flex:1 1 calc(50% - 6px);max-width:none}.filters .f-q{flex-basis:100%}
+  /* a sale becomes a small card: no sideways scrolling on a phone */
+  main>.scroll{padding:0 14px;overflow:visible}.list thead{display:none}.list,.list tbody{display:block}.list tr{display:grid;grid-template-columns:1fr auto;gap:1px 14px;padding:12px 0;border-bottom:1px solid var(--line)}.list tr:last-child{border-bottom:0}.list td{border:0;padding:0}
+  .list td:nth-child(3){order:1;min-width:0;font-weight:600}.list .w span{font-weight:400}.list td:nth-child(7){order:2}.list td:nth-child(2){order:3}.list td:nth-child(11){order:4;text-align:end}.list td:nth-child(1){order:5;color:var(--mute)}.list td:nth-child(8){order:6;text-align:end;color:var(--mute)}.list td:nth-child(4),.list td:nth-child(5),.list td:nth-child(6),.list td:nth-child(9),.list td:nth-child(10){display:none}.list .cat{padding:6px 0 4px;margin:2px 0}
+  .cats thead{display:none}.cats,.cats tbody{display:block}.cats tr{display:grid;grid-template-columns:1fr auto auto;gap:4px 16px;padding:12px 0;border-bottom:1px solid var(--line)}.cats td,.cats td:first-child{border:0;padding:0}.cats td:nth-child(3){display:none}.how{order:5;grid-column:1/-1;width:auto;min-width:0}.cats tr:last-child,.need tr:last-child{border-bottom:0}
+  .need table,.need tbody{display:block}.need thead{display:none}.need tr{display:grid;grid-template-columns:1fr auto;gap:6px 14px;padding:12px 0;border-bottom:1px solid var(--line)}.need td,.need .n+td:not(.n):not(.bar){border:0;padding:0}.need td:nth-child(2){display:none}.need td:nth-child(4){grid-column:1/-1}.need td select,.need td .btn{width:100%}
+}
+@media print{
+  @page{size:A4 landscape;margin:12mm}
+  body{background:#fff;font-size:10pt}.top,.out,.when,.filters,.more,.check,.toast,.sample{display:none!important}
+  main{padding:0;max-width:none}.period{display:block;margin-bottom:10px}.period h1{font-size:17pt;line-height:1.2}.on-paper{display:block;color:var(--ink-2)}
+  section,main>.scroll{border:0;padding:0;margin:0 0 14px;border-radius:0;overflow:visible}.scroll{overflow:visible;margin:0;padding:0}
+  table{font-size:9pt}td,th{padding-top:4px;padding-bottom:4px}thead{display:table-header-group}tr{break-inside:avoid}.list{font-size:8pt}.w{min-width:0}.list .w span{font-size:7.5pt}.cat{border:0}th button{display:none}th .on-paper{display:inline;color:var(--mute)}
+  .bar i,.col path{-webkit-print-color-adjust:exact;print-color-adjust:exact}.kpis{grid-template-columns:repeat(6,auto);gap:8px 22px}.kpis dd b{font-size:14pt}.kpis dt,.ch,.ch small{font-size:8.5pt}.up,.more-r,.more{display:none!important}.q{display:none}.is-cut{display:table-row}.kpis,.plot,.heat,.part .block{break-inside:avoid}.kpis{break-after:avoid}tfoot{display:table-row-group}h2,.say,.key{break-after:avoid}.report>*+*{margin-top:12px}.part{border-top:1px solid var(--line-2)!important;padding-top:12px!important}.two{display:block;margin:0}.heat td,.k-now::before{-webkit-print-color-adjust:exact;print-color-adjust:exact}.heat{min-width:0}.note{font-size:8.5pt}.plot svg{max-height:56mm}a{color:inherit;text-decoration:none}
+  body:has(.sample)::before{content:"Sample data. These sales are invented.";display:block;color:var(--warn);margin-bottom:6px}
+}
+</style></head><body><aside style="padding:16px;background:#fff4e2;color:#593600"><strong>STAGING · read-only service data</strong><div id="source-limitations">Loading data coverage…</div></aside><div id="app" data-logo="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNjIuNDIgNjcuNTQiIHdpZHRoPSIyNjIuNDIiIGhlaWdodD0iNjcuNTQiPjxwYXRoIGZpbGw9IiM1MkMzQkUiIGQ9Ik0zLjcgNDEuNTFDMS4yMyAzOS45NSAtMCAzNy41NyAtMCAzNC4zNkMtMCAzMi42NyAwLjI5IDMxLjM3IDAuODggMzAuNDhDMS40NiAyOS41OCAyLjMzIDI5LjEzIDMuNDcgMjkuMTNDNC4zIDI5LjEzIDQuOTggMjkuMzUgNS41IDI5Ljc4QzYuMDMgMzAuMjEgNi4yOSAzMC43NyA2LjI5IDMxLjQ1QzYuMjkgMzIuMDYgNi4yNCAzMi42IDYuMTUgMzMuMDdDNi4xNSAzMy4xOSA2LjEzIDMzLjQxIDYuMDggMzMuNzFDNi4wMyAzNC4wMiA2LjAxIDM0LjM1IDYuMDEgMzQuNjlDNi4wMSAzNi4wNyA2LjcxIDM3LjExIDguMTIgMzcuNzhDOS41MiAzOC40NiAxMS40OCAzOC44IDE0LjAxIDM4LjhDMTYuNjMgMzguOCAxOC42OCAzOC4zMyAyMC4xNyAzNy4zOUMyMS42NSAzNi40NSAyMi4zOSAzNS4xMyAyMi4zOSAzMy40NEMyMi4zOSAzMi4zOSAyMi4wNSAzMS40OSAyMS4zNyAzMC43M0MyMC42OSAyOS45NyAxOS44NCAyOS4zNCAxOC44MiAyOC44M0MxNy44MSAyOC4zMiAxNi4zNyAyNy43IDE0LjUyIDI2Ljk2QzEyLjE1IDI2LjAzIDEwLjIxIDI1LjE2IDguNzIgMjQuMzJDNy4yMiAyMy40OSA1Ljk0IDIyLjM2IDQuODggMjAuOTJDMy44MSAxOS40OSAzLjI4IDE3LjcxIDMuMjggMTUuNThDMy4yOCAxMy4zNiAzLjg3IDExLjM5IDUuMDYgOS42NkM2LjI1IDcuOTMgNy45NiA2LjU5IDEwLjIgNS42NEMxMi40MyA0LjY4IDE1LjA2IDQuMiAxOC4wOCA0LjJDMjAuMzMgNC4yIDIyLjQgNC41MyAyNC4yOCA1LjJDMjYuMTYgNS44NiAyNy42NyA2Ljg3IDI4Ljc5IDguMjNDMjkuOTIgOS41OCAzMC40OCAxMS4yNSAzMC40OCAxMy4yMkMzMC40OCAxNS4xNiAzMC4xOSAxNi42MyAyOS42IDE3LjYyQzI5LjAyIDE4LjYgMjguMTUgMTkuMSAyNy4wMSAxOS4xQzI2LjIxIDE5LjEgMjUuNTQgMTguODUgMjUgMTguMzZDMjQuNDYgMTcuODYgMjQuMTkgMTcuMjggMjQuMTkgMTYuNkMyNC4xOSAxNi4wMSAyNC4yNCAxNS40NyAyNC4zMyAxNC45OEMyNC40MiAxNC4wNSAyNC40NyAxMy40NyAyNC40NyAxMy4yMkMyNC40NyAxMS45MyAyMy44MyAxMC45NCAyMi41NyAxMC4yNkMyMS4zMSA5LjU4IDE5LjczIDkuMjQgMTcuODUgOS4yNEMxNS4yIDkuMjQgMTMuMTcgOS43MyAxMS43NyAxMC43QzEwLjM3IDExLjY3IDkuNjcgMTMuMDQgOS42NyAxNC43OUM5LjY3IDE1Ljk3IDEwLjAzIDE2Ljk3IDEwLjc1IDE3LjhDMTEuNDggMTguNjMgMTIuMzggMTkuMzMgMTMuNDYgMTkuODhDMTQuNTQgMjAuNDQgMTYuMDUgMjEuMSAxNy45OSAyMS44N0MyMC4zMyAyMi44MyAyMi4yMiAyMy42OSAyMy42MyAyNC40NkMyNS4wNSAyNS4yMyAyNi4yNiAyNi4yOCAyNy4yNyAyNy42MUMyOC4yNyAyOC45MyAyOC43NyAzMC41NyAyOC43NyAzMi41MUMyOC43NyAzNi4xNSAyNy4zOSAzOC45NSAyNC42MyA0MC45MUMyMS44NyA0Mi44NiAxOC4xOCA0My44NCAxMy41NSA0My44NEM5LjQ1IDQzLjg0IDYuMTYgNDMuMDYgMy43IDQxLjUxWk00Mi4zMiA2Ljk1QzQxLjY0IDguNTQgNDAuOTkgMTAuNjkgNDAuMzYgMTMuMzhDMzkuNzIgMTYuMDggMzkuMjEgMTkuMDIgMzguODEgMjIuMkM0MC43MiAxOS45NCA0Mi4zIDE3LjQ5IDQzLjU1IDE0Ljg0QzQ0LjggMTIuMTkgNDUuNDIgOS43OCA0NS40MiA3LjYyQzQ1LjQyIDYuNjQgNDUuMzEgNS44OCA0NS4xIDUuMzZDNDQuODggNC44MyA0NC41NyA0LjU3IDQ0LjE3IDQuNTdDNDMuNjIgNC41NyA0MyA1LjM3IDQyLjMyIDYuOTVaTTU4Ljg2IDMzLjcxQzU5LjA5IDM0LjA4IDU5LjIxIDM0LjU5IDU5LjIxIDM1LjI0QzU5LjIxIDM2LjQ3IDU4LjkxIDM3LjQzIDU4LjMzIDM4LjExQzU2LjkxIDM5Ljc0IDU1LjQ1IDQxLjA4IDUzLjk2IDQyLjEzQzUyLjQ2IDQzLjE4IDUwLjc2IDQzLjcgNDguODQgNDMuN0M0Ny4yNyA0My43IDQ2LjA4IDQzLjI1IDQ1LjI4IDQyLjM0QzQ0LjQ4IDQxLjQzIDQ0LjA4IDQwLjExIDQ0LjA4IDM4LjM5QzQ0LjA4IDM3LjUyIDQ0LjMgMzUuOTggNDQuNzMgMzMuNzZDNDUuMTMgMzEuODIgNDUuMzMgMzAuNDggNDUuMzMgMjkuNzRDNDUuMzMgMjkuMjQgNDUuMTYgMjkgNDQuODIgMjlDNDQuNDIgMjkgNDMuODUgMjkuNTEgNDMuMTEgMzAuNTVDNDIuMzcgMzEuNTggNDEuNjMgMzIuOTQgNDAuODkgMzQuNjRDNDAuMTUgMzYuMzQgMzkuNTUgMzguMTIgMzkuMDggNDBDMzguNSA0Mi40NyAzNy4wNSA0My43IDM0Ljc0IDQzLjdDMzMuODEgNDMuNyAzMy4yIDQzLjM3IDMyLjkxIDQyLjcxQzMyLjYyIDQyLjA1IDMyLjQ3IDQwLjg1IDMyLjQ3IDM5LjEzQzMyLjQ3IDM4LjE0IDMyLjQ4IDM3LjM1IDMyLjUyIDM2Ljc3TDMyLjU2IDMzLjA3QzMyLjU2IDI4LjMyIDMzLjA1IDIzLjM3IDM0LjAyIDE4LjIyQzM0Ljk5IDEzLjA3IDM2LjQyIDguNzQgMzguMzIgNS4yNEM0MC4yMiAxLjc0IDQyLjQ5IC0wLjAxIDQ1LjE0IC0wLjAxQzQ2LjU2IC0wLjAxIDQ3LjcxIDAuNiA0OC41OSAxLjgyQzQ5LjQ3IDMuMDQgNDkuOTEgNC42MiA0OS45MSA2LjU2QzQ5LjkxIDkuNjggNDkgMTIuOTEgNDcuMTggMTYuMjVDNDUuMzYgMTkuNiA0Mi40IDIzLjUxIDM4LjMgMjcuOThDMzguMiAyOS41OCAzOC4xNiAzMS4yMyAzOC4xNiAzMi45M0MzOS4xOCAzMC4zMSA0MC4zMSAyOC4xNyA0MS41NiAyNi41MkM0Mi44MSAyNC44NyA0NC4wNCAyMy42OSA0NS4yNiAyMi45OEM0Ni40OCAyMi4yNyA0Ny41OSAyMS45MiA0OC42MSAyMS45MkM1MC42MiAyMS45MiA1MS42MiAyMi45MiA1MS42MiAyNC45MkM1MS42MiAyNi4xMyA1MS4yOCAyOC4zIDUwLjYgMzEuNDVDNTAuMDIgMzQuMTMgNDkuNzIgMzUuOSA0OS43MiAzNi43N0M0OS43MiAzOCA1MC4xNyAzOC42MiA1MS4wNiAzOC42MkM1MS42OCAzOC42MiA1Mi40MSAzOC4yNCA1My4yNiAzNy40OEM1NC4xMSAzNi43MyA1NS4yNCAzNS41IDU2LjY2IDMzLjgxQzU3LjAzIDMzLjM3IDU3LjQ1IDMzLjE2IDU3LjkxIDMzLjE2QzU4LjMxIDMzLjE2IDU4LjYzIDMzLjM0IDU4Ljg2IDMzLjcxWk02NC43NiAzNy44M0M2NS4zNyAzNy4wMyA2NS44MiAzNS45NyA2Ni4xIDM0LjY0TDY3LjgxIDI2LjEzQzY2LjUxIDI2LjE2IDY1LjMyIDI2LjY0IDY0LjIyIDI3LjU4QzYzLjEzIDI4LjUzIDYyLjI2IDI5Ljc3IDYxLjYxIDMxLjMxQzYwLjk2IDMyLjg1IDYwLjY0IDM0LjQ4IDYwLjY0IDM2LjIxQzYwLjY0IDM3LjE3IDYwLjgzIDM3Ljg4IDYxLjIyIDM4LjM0QzYxLjYgMzguOCA2Mi4xMyAzOS4wMyA2Mi44MSAzOS4wM0M2My40OSAzOS4wMyA2NC4xNCAzOC42MyA2NC43NiAzNy44M1pNNTYuNTcgNDEuNjJDNTUuNDMgNDAuMjQgNTQuODYgMzguNDIgNTQuODYgMzYuMTZDNTQuODYgMzMuNyA1NS40MyAzMS4zNiA1Ni41NyAyOS4xNkM1Ny43MSAyNi45NSA1OS4yMyAyNS4xOCA2MS4xMiAyMy44NEM2My4wMiAyMi41IDY1LjAzIDIxLjgzIDY3LjE2IDIxLjgzQzY3Ljg0IDIxLjgzIDY4LjI5IDIxLjk2IDY4LjUzIDIyLjIyQzY4Ljc2IDIyLjQ4IDY4Ljk1IDIyLjk1IDY5LjEgMjMuNjNDNjkuNzUgMjMuNTEgNzAuNDMgMjMuNDQgNzEuMTQgMjMuNDRDNzIuNjUgMjMuNDQgNzMuNDEgMjMuOTggNzMuNDEgMjUuMDZDNzMuNDEgMjUuNzEgNzMuMTcgMjcuMjUgNzIuNzEgMjkuNjlDNzIgMzMuMjQgNzEuNjUgMzUuNyA3MS42NSAzNy4wOUM3MS42NSAzNy41NSA3MS43NiAzNy45MiA3MiAzOC4yQzcyLjIzIDM4LjQ4IDcyLjUzIDM4LjYyIDcyLjkgMzguNjJDNzMuNDggMzguNjIgNzQuMTkgMzguMjQgNzUuMDIgMzcuNDhDNzUuODYgMzYuNzMgNzYuOTggMzUuNSA3OC40IDMzLjgxQzc4Ljc3IDMzLjM3IDc5LjE5IDMzLjE2IDc5LjY1IDMzLjE2QzgwLjA1IDMzLjE2IDgwLjM3IDMzLjM0IDgwLjYgMzMuNzFDODAuODMgMzQuMDggODAuOTUgMzQuNTkgODAuOTUgMzUuMjRDODAuOTUgMzYuNDcgODAuNjUgMzcuNDMgODAuMDcgMzguMTFDNzguOCAzOS42OCA3Ny40NiA0MS4wMSA3Ni4wNCA0Mi4wOUM3NC42MiA0My4xNyA3My4yNSA0My43IDcxLjkzIDQzLjdDNzAuOTEgNDMuNyA2OS45NyA0My4zNiA2OS4xMyA0Mi42NkM2OC4yOCA0MS45NyA2Ny42NCA0MS4wMiA2Ny4yMSAzOS44MkM2NS42IDQyLjQxIDYzLjU4IDQzLjcgNjEuMTUgNDMuN0M1OS4yNCA0My43IDU3LjcxIDQzLjAxIDU2LjU3IDQxLjYyWk05Ni4yNiA3LjY1Qzk1LjY3IDkuNzMgOTUuMTcgMTIuNDUgOTQuNzUgMTUuODFDOTQuMzQgMTkuMTcgOTQuMDQgMjIuNjkgOTMuODUgMjYuMzZDOTcuMyAxOC44NCA5OS4wMyAxMi43OSA5OS4wMyA4LjIzQzk5LjAzIDcuMDUgOTguOTMgNi4xNSA5OC43MyA1LjVDOTguNTMgNC44NSA5OC4yOSA0LjUzIDk4LjAyIDQuNTNDOTcuNDMgNC41MyA5Ni44NCA1LjU3IDk2LjI2IDcuNjVaTTg2LjQ1IDM4LjMyQzg3LjA0IDM3Ljg0IDg3Ljc4IDM2Ljk1IDg4LjY3IDM1LjY2Qzg4LjM2IDMzLjk5IDg4LjIxIDMyLjEzIDg4LjIxIDMwLjA2Qzg4LjIxIDI5LjMyIDg4LjI0IDI4LjEyIDg4LjMgMjYuNDVDODYuNjEgMjYuOTggODUuMTkgMjguMTEgODQuMDcgMjkuODVDODIuOTQgMzEuNTkgODIuMzggMzMuNTMgODIuMzggMzUuNjZDODIuMzggMzcuOTEgODMuMTUgMzkuMDMgODQuNjkgMzkuMDNDODUuMjggMzkuMDMgODUuODYgMzguNzkgODYuNDUgMzguMzJaTTEwNC40MiAzMy43MUMxMDQuNjUgMzQuMDggMTA0Ljc3IDM0LjU5IDEwNC43NyAzNS4yNEMxMDQuNzcgMzYuNDcgMTA0LjQ4IDM3LjQzIDEwMy44OSAzOC4xMUMxMDIuNjIgMzkuNjUgMTAxLjI0IDQwLjk3IDk5LjczIDQyLjA2Qzk4LjIyIDQzLjE2IDk2LjcyIDQzLjcxIDk1LjI0IDQzLjcxQzkyLjkgNDMuNzEgOTEuMTEgNDIuMzMgODkuODcgMzkuNTlDODguNTggNDEuMjIgODcuNDUgNDIuMzIgODYuNDcgNDIuODdDODUuNSA0My40MyA4NC4zNyA0My43MSA4My4wNyA0My43MUM4MS4xOSA0My43MSA3OS42NCA0MyA3OC40MiA0MS42Qzc3LjIxIDQwLjIgNzYuNiAzOC4zNyA3Ni42IDM2LjEyQzc2LjYgMzMuNjUgNzcuMTIgMzEuMzYgNzguMTcgMjkuMjVDNzkuMjIgMjcuMTQgODAuNjYgMjUuNDEgODIuNDkgMjQuMDdDODQuMzMgMjIuNzMgODYuMzkgMjEuOTMgODguNjcgMjEuNjlDODkuMjYgMTUuNyA5MC4zNyAxMC41OSA5Mi4wMyA2LjM1QzkzLjY3IDIuMTEgOTUuODQgLTAuMDEgOTguNTIgLTAuMDFDOTkuODUgLTAuMDEgMTAwLjk1IDAuNTkgMTAxLjgzIDEuOEMxMDIuNzEgMyAxMDMuMTUgNC44MiAxMDMuMTUgNy4yNUMxMDMuMTUgMTAuNzEgMTAyLjMgMTQuNzUgMTAwLjYxIDE5LjM3Qzk4LjkxIDI0IDk2LjY0IDI4Ljc1IDkzLjggMzMuNjJDOTMuOTMgMzUuNDEgOTQuMiAzNi42OSA5NC42MSAzNy40NkM5NS4wMyAzOC4yMyA5NS41NiAzOC42MiA5Ni4yMSAzOC42MkM5Ny4wNCAzOC42MiA5Ny44OSAzOC4yNSA5OC43NiAzNy41MUM5OS42MiAzNi43NyAxMDAuNzcgMzUuNTMgMTAyLjIzIDMzLjgxQzEwMi42IDMzLjM3IDEwMy4wMSAzMy4xNiAxMDMuNDcgMzMuMTZDMTAzLjg3IDMzLjE2IDEwNC4xOSAzMy4zNCAxMDQuNDIgMzMuNzFaTTEwNy4xIDI4LjQ0QzEwNi4zMiAyOS43NyAxMDUuOTIgMzEuMzcgMTA1LjkyIDMzLjI1TDEwNS45MiAzMy4zNEMxMDcuNzQgMzIuOTEgMTA5LjE4IDMyLjI2IDExMC4yMyAzMS40QzExMS4yNyAzMC41NCAxMTEuOCAyOS41MyAxMTEuOCAyOC4zOUMxMTEuOCAyNy44MSAxMTEuNjQgMjcuMzQgMTExLjMxIDI2Ljk4QzExMC45OSAyNi42MyAxMTAuNTUgMjYuNDUgMTEwIDI2LjQ1QzEwOC44NSAyNi40NSAxMDcuODkgMjcuMTEgMTA3LjEgMjguNDRaTTEyMi42IDMzLjcxQzEyMi44MyAzNC4wOCAxMjIuOTUgMzQuNTkgMTIyLjk1IDM1LjI0QzEyMi45NSAzNi40NyAxMjIuNjUgMzcuNDMgMTIyLjA3IDM4LjExQzEyMC45MyAzOS41IDExOS4zMiA0MC43OCAxMTcuMjMgNDEuOTVDMTE1LjE1IDQzLjEyIDExMi45MiA0My43IDExMC41NSA0My43QzEwNy4zMSA0My43IDEwNC44IDQyLjgzIDEwMy4wMSA0MS4wN0MxMDEuMjIgMzkuMzEgMTAwLjMzIDM2LjkxIDEwMC4zMyAzMy44NUMxMDAuMzMgMzEuNzIgMTAwLjc3IDI5Ljc0IDEwMS42NyAyNy45MUMxMDIuNTYgMjYuMDcgMTAzLjggMjQuNjIgMTA1LjM5IDIzLjU0QzEwNi45OCAyMi40NiAxMDguNzggMjEuOTIgMTEwLjc4IDIxLjkyQzExMi41NyAyMS45MiAxMTQgMjIuNDUgMTE1LjA4IDIzLjUxQzExNi4xNiAyNC41OCAxMTYuNyAyNi4wMiAxMTYuNyAyNy44NEMxMTYuNyAyOS45NyAxMTUuOTQgMzEuNzkgMTE0LjQxIDMzLjMyQzExMi44OSAzNC44NSAxMTAuMyAzNi4wNiAxMDYuNjYgMzYuOTVDMTA3LjQzIDM4LjM3IDEwOC45IDM5LjA4IDExMS4wNiAzOS4wOEMxMTIuNDUgMzkuMDggMTE0LjAzIDM4LjU5IDExNS44IDM3LjYyQzExNy41NyAzNi42NSAxMTkuMTEgMzUuMzggMTIwLjQgMzMuODFDMTIwLjc3IDMzLjM3IDEyMS4xOSAzMy4xNiAxMjEuNjUgMzMuMTZDMTIyLjA1IDMzLjE2IDEyMi4zNyAzMy4zNCAxMjIuNiAzMy43MVpNMTI0LjEzIDQzLjYxQzEyMy4yOCA0Mi44NyAxMjIuODUgNDIuMDQgMTIyLjg1IDQxLjExQzEyMi44NSA0MC4zMSAxMjMuMTUgMzkuNjIgMTIzLjczIDM5LjAzQzEyNC4zMiAzOC40NSAxMjUuMTggMzguMTUgMTI2LjMyIDM4LjE1QzEyNi43MiAzOC4xNSAxMjcuMTkgMzguMTkgMTI3LjczIDM4LjI3QzEyOC4yNyAzOC4zNSAxMjguNjggMzguNCAxMjguOTYgMzguNDNDMTI4LjkzIDM3LjYzIDEyOC43NSAzNi44NyAxMjguNDMgMzYuMTZDMTI4LjEgMzUuNDYgMTI3LjcgMzQuNzcgMTI3LjIgMzQuMTFDMTI2LjcxIDMzLjQ0IDEyNi4yNSAzMi44NyAxMjUuODEgMzIuMzdDMTI0Ljg2IDM0LjE5IDEyMy45MSAzNS43IDEyMi45NyAzNi45MUMxMjIuMDMgMzguMTEgMTIxIDM5LjI1IDExOS44OSA0MC4zM0MxMTkuMzQgNDAuODggMTE4Ljc1IDQxLjE2IDExOC4xNCA0MS4xNkMxMTcuNjQgNDEuMTYgMTE3LjI0IDQwLjk4IDExNi45MyA0MC42M0MxMTYuNjMgNDAuMjcgMTE2LjQ3IDM5Ljg0IDExNi40NyAzOS4zMUMxMTYuNDcgMzguNjkgMTE2LjY5IDM4LjEyIDExNy4xMiAzNy42TDExNy43MiAzNi44NkMxMTkuNDIgMzQuNzYgMTIwLjcgMzMuMDQgMTIxLjU2IDMxLjY4QzEyMi4xMSAzMC43OCAxMjIuNjggMjkuNzIgMTIzLjI1IDI4LjQ5QzEyMy44MiAyNy4yNSAxMjQuNTcgMjUuNTcgMTI1LjQ5IDIzLjQ0QzEyNi4wOCAyMi4wOSAxMjcuMjkgMjEuNDEgMTI5LjE0IDIxLjQxQzEzMC4wMSAyMS40MSAxMzAuNjEgMjEuNDkgMTMwLjk1IDIxLjY0QzEzMS4yOSAyMS43OSAxMzEuNDYgMjIuMDQgMTMxLjQ2IDIyLjM4QzEzMS40NiAyMi41NyAxMzEuNCAyMi44NiAxMzEuMjcgMjMuMjZDMTMxLjE1IDIzLjY2IDEzMC45OCAyNC4wNiAxMzAuNzYgMjQuNDZDMTMwLjIxIDI1LjU3IDEyOS45MyAyNi41MSAxMjkuOTMgMjcuMjhDMTI5LjkzIDI3Ljc1IDEzMC4wOSAyOC4yNiAxMzAuNDIgMjguODFDMTMwLjc0IDI5LjM3IDEzMS4yNCAzMC4wNiAxMzEuOTIgMzAuODlDMTMyLjkxIDMyLjE5IDEzMy42NSAzMy4yOSAxMzQuMTYgMzQuMkMxMzQuNjcgMzUuMTEgMTM0LjkzIDM2LjEgMTM0LjkzIDM3LjE4QzEzNC45MyAzOC40OCAxMzQuNjMgMzkuNyAxMzQuMDMgNDAuODZDMTMzLjQyIDQyLjAyIDEzMi41OCA0Mi45NSAxMzEuNSA0My42NkMxMzAuNDIgNDQuMzcgMTI5LjE5IDQ0LjcyIDEyNy44IDQ0LjcyQzEyNi4yIDQ0LjcyIDEyNC45NyA0NC4zNSAxMjQuMTMgNDMuNjFaTTE4NC44NCAyMC42NUMxODIuOTkgMjIuNTQgMTgwLjI5IDIzLjkxIDE3Ni43NCAyNC43NEMxNzguNjUgMjUuMjYgMTgwLjEgMjYuMTIgMTgxLjA5IDI3LjMxQzE4Mi4wOCAyOC40OSAxODIuNTcgMjkuODYgMTgyLjU3IDMxLjRDMTgyLjU3IDMzLjg0IDE4MS44MSAzNS45NSAxODAuMjggMzcuNzRDMTc4Ljc2IDM5LjUzIDE3Ni41MyA0MC45MSAxNzMuNiA0MS44OEMxNzAuNjcgNDIuODUgMTY3LjE0IDQzLjM0IDE2MyA0My4zNEMxNjEuNDYgNDMuMzQgMTYwLjIzIDQzLjI5IDE1OS4zIDQzLjJDMTU5LjI3IDQ0LjA2IDE1OC45IDQ0LjcxIDE1OC4xOSA0NS4xNEMxNTcuNDggNDUuNTcgMTU2LjU4IDQ1Ljc5IDE1NS40NiA0NS43OUMxNTQuMzYgNDUuNzkgMTUzLjU5IDQ1LjU0IDE1My4xOCA0NS4wNUMxNTIuNzYgNDQuNTUgMTUyLjU4IDQzLjgzIDE1Mi42NCA0Mi44N0MxNTIuOTIgMzguNTYgMTUzLjQ2IDM0LjAzIDE1NC4yNiAyOS4zQzE1NS4wNiAyNC41NiAxNTYuMDggMTkuOTkgMTU3LjMyIDE1LjU4QzE1Ny41MyAxNC44MSAxNTcuOTYgMTQuMjcgMTU4LjYxIDEzLjk2QzE1OS4yNiAxMy42NSAxNjAuMTEgMTMuNSAxNjEuMTUgMTMuNUMxNjMuMDMgMTMuNSAxNjMuOTggMTQuMDIgMTYzLjk4IDE1LjA3QzE2My45OCAxNS41IDE2My44OCAxNiAxNjMuNyAxNi41NUMxNjIuOSAxOC45NiAxNjIuMDkgMjIuMjIgMTYxLjI5IDI2LjM0QzE2MC40OSAzMC40NSAxNTkuOTIgMzQuMzggMTU5LjU4IDM4LjExQzE2MS4wNiAzOC4yMyAxNjIuMjYgMzguMjkgMTYzLjE5IDM4LjI5QzE2Ny41MSAzOC4yOSAxNzAuNjggMzcuNjcgMTcyLjcgMzYuNDJDMTc0LjcyIDM1LjE3IDE3NS43MyAzMy41NyAxNzUuNzMgMzEuNjNDMTc1LjczIDMwLjI4IDE3NS4xNSAyOS4xMyAxNzMuOTkgMjguMjFDMTcyLjgzIDI3LjI4IDE3MC45IDI2Ljc4IDE2OC4xOSAyNi42OEMxNjcuNTcgMjYuNjUgMTY3LjE0IDI2LjUgMTY2Ljg5IDI2LjIyQzE2Ni42NCAyNS45NCAxNjYuNTIgMjUuNSAxNjYuNTIgMjQuODhDMTY2LjUyIDIzLjk4IDE2Ni43MSAyMy4yNiAxNjcuMDggMjIuN0MxNjcuNDUgMjIuMTUgMTY4LjEyIDIxLjg2IDE2OS4xMSAyMS44M0MxNzEuMyAyMS43NiAxNzMuMjggMjEuNDQgMTc1LjA1IDIwLjg1QzE3Ni44MyAyMC4yNyAxNzguMjIgMTkuNDQgMTc5LjI0IDE4LjM4QzE4MC4yNiAxNy4zMiAxODAuNzcgMTYuMDcgMTgwLjc3IDE0LjY2QzE4MC43NyAxMi44NyAxNzkuODkgMTEuNDYgMTc4LjEzIDEwLjQyQzE3Ni4zNyA5LjM5IDE3My42NyA4Ljg3IDE3MC4wNCA4Ljg3QzE2Ni43NCA4Ljg3IDE2My41NCA5LjMgMTYwLjQ2IDEwLjE1QzE1Ny4zOCAxMC45OSAxNTQuNzUgMTIuMDcgMTUyLjYgMTMuMzZDMTUxLjYxIDEzLjk1IDE1MC43OCAxNC4yNCAxNTAuMSAxNC4yNEMxNDkuNTQgMTQuMjQgMTQ5LjEyIDE0LjA1IDE0OC44MyAxMy42NkMxNDguNTMgMTMuMjggMTQ4LjM5IDEyLjc5IDE0OC4zOSAxMi4yQzE0OC4zOSAxMS40MyAxNDguNTUgMTAuNzcgMTQ4Ljg3IDEwLjIyQzE0OS4yIDkuNjYgMTQ5Ljk4IDkuMDMgMTUxLjIxIDguMzJDMTUzLjggNi44NCAxNTYuODQgNS42OCAxNjAuMzIgNC44NUMxNjMuODEgNC4wMiAxNjcuMzcgMy42IDE3MS4wMSAzLjZDMTc2LjU5IDMuNiAxODAuNzUgNC41NCAxODMuNSA2LjQyQzE4Ni4yNCA4LjMgMTg3LjYxIDEwLjc5IDE4Ny42MSAxMy44N0MxODcuNjEgMTYuNDkgMTg2LjY5IDE4Ljc1IDE4NC44NCAyMC42NVpNMTkyLjQgMjguNDRDMTkxLjYxIDI5Ljc3IDE5MS4yMiAzMS4zNyAxOTEuMjIgMzMuMjVMMTkxLjIyIDMzLjM0QzE5My4wNCAzMi45MSAxOTQuNDcgMzIuMjYgMTk1LjUyIDMxLjRDMTk2LjU3IDMwLjU0IDE5Ny4xIDI5LjUzIDE5Ny4xIDI4LjM5QzE5Ny4xIDI3LjgxIDE5Ni45MyAyNy4zNCAxOTYuNjEgMjYuOThDMTk2LjI5IDI2LjYzIDE5NS44NSAyNi40NSAxOTUuMjkgMjYuNDVDMTk0LjE1IDI2LjQ1IDE5My4xOSAyNy4xMSAxOTIuNCAyOC40NFpNMjA3LjkgMzMuNzFDMjA4LjEzIDM0LjA4IDIwOC4yNCAzNC41OSAyMDguMjQgMzUuMjRDMjA4LjI0IDM2LjQ3IDIwNy45NSAzNy40MyAyMDcuMzYgMzguMTFDMjA2LjIyIDM5LjUgMjA0LjYxIDQwLjc4IDIwMi41MyA0MS45NUMyMDAuNDUgNDMuMTIgMTk4LjIyIDQzLjcgMTk1Ljg1IDQzLjdDMTkyLjYxIDQzLjcgMTkwLjA5IDQyLjgzIDE4OC4zMSA0MS4wN0MxODYuNTIgMzkuMzEgMTg1LjYyIDM2LjkxIDE4NS42MiAzMy44NUMxODUuNjIgMzEuNzIgMTg2LjA3IDI5Ljc0IDE4Ni45NyAyNy45MUMxODcuODYgMjYuMDcgMTg5LjEgMjQuNjIgMTkwLjY5IDIzLjU0QzE5Mi4yOCAyMi40NiAxOTQuMDcgMjEuOTIgMTk2LjA4IDIxLjkyQzE5Ny44NyAyMS45MiAxOTkuMyAyMi40NSAyMDAuMzggMjMuNTFDMjAxLjQ2IDI0LjU4IDIwMiAyNi4wMiAyMDIgMjcuODRDMjAyIDI5Ljk3IDIwMS4yNCAzMS43OSAxOTkuNzEgMzMuMzJDMTk4LjE4IDM0Ljg1IDE5NS42IDM2LjA2IDE5MS45NiAzNi45NUMxOTIuNzMgMzguMzcgMTk0LjIgMzkuMDggMTk2LjM1IDM5LjA4QzE5Ny43NCAzOS4wOCAxOTkuMzIgMzguNTkgMjAxLjEgMzcuNjJDMjAyLjg3IDM2LjY1IDIwNC40MSAzNS4zOCAyMDUuNyAzMy44MUMyMDYuMDcgMzMuMzcgMjA2LjQ5IDMzLjE2IDIwNi45NSAzMy4xNkMyMDcuMzUgMzMuMTYgMjA3LjY3IDMzLjM0IDIwNy45IDMzLjcxWk0yMTMuNTYgMzcuODNDMjE0LjE4IDM3LjAzIDIxNC42MyAzNS45NyAyMTQuOSAzNC42NEwyMTYuNjIgMjYuMTNDMjE1LjMyIDI2LjE2IDIxNC4xMyAyNi42NCAyMTMuMDMgMjcuNThDMjExLjk0IDI4LjUzIDIxMS4wNyAyOS43NyAyMTAuNDIgMzEuMzFDMjA5Ljc3IDMyLjg1IDIwOS40NSAzNC40OCAyMDkuNDUgMzYuMjFDMjA5LjQ1IDM3LjE3IDIwOS42NCAzNy44OCAyMTAuMDMgMzguMzRDMjEwLjQxIDM4LjggMjEwLjk0IDM5LjAzIDIxMS42MiAzOS4wM0MyMTIuMyAzOS4wMyAyMTIuOTUgMzguNjMgMjEzLjU2IDM3LjgzWk0yMDUuMzggNDEuNjJDMjA0LjIzIDQwLjI0IDIwMy42NiAzOC40MiAyMDMuNjYgMzYuMTZDMjAzLjY2IDMzLjcgMjA0LjIzIDMxLjM2IDIwNS4zOCAyOS4xNkMyMDYuNTIgMjYuOTUgMjA4LjA0IDI1LjE4IDIwOS45MyAyMy44NEMyMTEuODMgMjIuNSAyMTMuODQgMjEuODMgMjE1Ljk3IDIxLjgzQzIxNi42NSAyMS44MyAyMTcuMSAyMS45NiAyMTcuMzMgMjIuMjJDMjE3LjU2IDIyLjQ4IDIxNy43NiAyMi45NSAyMTcuOTEgMjMuNjNDMjE4LjU2IDIzLjUxIDIxOS4yNCAyMy40NCAyMTkuOTUgMjMuNDRDMjIxLjQ2IDIzLjQ0IDIyMi4yMSAyMy45OCAyMjIuMjEgMjUuMDZDMjIyLjIxIDI1LjcxIDIyMS45OCAyNy4yNSAyMjEuNTIgMjkuNjlDMjIwLjgxIDMzLjI0IDIyMC40NiAzNS43IDIyMC40NiAzNy4wOUMyMjAuNDYgMzcuNTUgMjIwLjU3IDM3LjkyIDIyMC44IDM4LjJDMjIxLjAzIDM4LjQ4IDIyMS4zMyAzOC42MiAyMjEuNyAzOC42MkMyMjIuMjkgMzguNjIgMjIzIDM4LjI0IDIyMy44MyAzNy40OEMyMjQuNjcgMzYuNzMgMjI1Ljc5IDM1LjUgMjI3LjIxIDMzLjgxQzIyNy41OCAzMy4zNyAyMjggMzMuMTYgMjI4LjQ2IDMzLjE2QzIyOC44NiAzMy4xNiAyMjkuMTggMzMuMzQgMjI5LjQxIDMzLjcxQzIyOS42NCAzNC4wOCAyMjkuNzUgMzQuNTkgMjI5Ljc1IDM1LjI0QzIyOS43NSAzNi40NyAyMjkuNDYgMzcuNDMgMjI4Ljg3IDM4LjExQzIyNy42MSAzOS42OCAyMjYuMjcgNDEuMDEgMjI0Ljg1IDQyLjA5QzIyMy40MyA0My4xNyAyMjIuMDYgNDMuNyAyMjAuNzMgNDMuN0MyMTkuNzIgNDMuNyAyMTguNzggNDMuMzYgMjE3LjkzIDQyLjY2QzIxNy4wOSA0MS45NyAyMTYuNDUgNDEuMDIgMjE2LjAyIDM5LjgyQzIxNC40MSA0Mi40MSAyMTIuMzkgNDMuNyAyMDkuOTYgNDMuN0MyMDguMDQgNDMuNyAyMDYuNTIgNDMuMDEgMjA1LjM4IDQxLjYyWk0yMjcuNzkgNDEuMTRDMjI2LjExIDM5LjQzIDIyNS4yNyAzNy4xNyAyMjUuMjcgMzQuMzZDMjI1LjI3IDMxLjg2IDIyNS43NiAyOS42NyAyMjYuNzUgMjcuNzlDMjI3LjczIDI1LjkxIDIyOS4wMSAyNC40NiAyMzAuNTkgMjMuNDRDMjMyLjE2IDIyLjQzIDIzMy44MSAyMS45MiAyMzUuNTQgMjEuOTJDMjM3LjIzIDIxLjkyIDIzOC41NSAyMi40MiAyMzkuNDkgMjMuNDJDMjQwLjQzIDI0LjQyIDI0MC45IDI1LjcxIDI0MC45IDI3LjI4QzI0MC45IDI4LjU4IDI0MC42MiAyOS42NyAyNDAuMDUgMzAuNTdDMjM5LjQ3IDMxLjQ2IDIzOC43MyAzMS45MSAyMzcuOCAzMS45MUMyMzcuMjIgMzEuOTEgMjM2Ljc1IDMxLjc3IDIzNi4zOSAzMS40OUMyMzYuMDQgMzEuMjIgMjM1Ljg2IDMwLjgzIDIzNS44NiAzMC4zNEMyMzUuODYgMzAuMTIgMjM1Ljg5IDI5Ljg3IDIzNS45NSAyOS42QzIzNi4wMSAyOS4zMiAyMzYuMDYgMjkuMTIgMjM2LjA5IDI5QzIzNi4yNCAyOC41MyAyMzYuMzIgMjguMSAyMzYuMzIgMjcuN0MyMzYuMzIgMjcuMyAyMzYuMjIgMjYuOTkgMjM2LjAyIDI2Ljc4QzIzNS44MiAyNi41NiAyMzUuNTQgMjYuNDUgMjM1LjE3IDI2LjQ1QzIzNC40NiAyNi40NSAyMzMuNzkgMjYuNzcgMjMzLjE4IDI3LjRDMjMyLjU2IDI4LjAzIDIzMi4wNyAyOC44OSAyMzEuNyAyOS45N0MyMzEuMzMgMzEuMDUgMjMxLjE0IDMyLjIzIDIzMS4xNCAzMy41M0MyMzEuMTQgMzcuMTEgMjMyLjcgMzguODkgMjM1LjgxIDM4Ljg5QzIzNy4wOCAzOC44OSAyMzguNDQgMzguNDcgMjM5LjkxIDM3LjYyQzI0MS4zNyAzNi43NyAyNDIuODEgMzUuNSAyNDQuMjMgMzMuODFDMjQ0LjYgMzMuMzcgMjQ1LjAyIDMzLjE2IDI0NS40OCAzMy4xNkMyNDUuODggMzMuMTYgMjQ2LjIgMzMuMzQgMjQ2LjQzIDMzLjcxQzI0Ni42NiAzNC4wOCAyNDYuNzggMzQuNTkgMjQ2Ljc4IDM1LjI0QzI0Ni43OCAzNi40MSAyNDYuNDggMzcuMzcgMjQ1LjkgMzguMTFDMjQ0LjQ1IDM5LjkgMjQyLjcxIDQxLjI4IDI0MC42OSA0Mi4yNUMyMzguNjcgNDMuMjIgMjM2LjcyIDQzLjcgMjM0Ljg0IDQzLjdDMjMxLjgyIDQzLjcgMjI5LjQ3IDQyLjg1IDIyNy43OSA0MS4xNFpNMjUzLjExIDYuOTVDMjUyLjQzIDguNTQgMjUxLjc4IDEwLjY5IDI1MS4xNSAxMy4zOEMyNTAuNTEgMTYuMDggMjUwIDE5LjAyIDI0OS42IDIyLjJDMjUxLjUxIDE5Ljk0IDI1My4wOSAxNy40OSAyNTQuMzQgMTQuODRDMjU1LjU5IDEyLjE5IDI1Ni4yMSA5Ljc4IDI1Ni4yMSA3LjYyQzI1Ni4yMSA2LjY0IDI1Ni4xIDUuODggMjU1Ljg5IDUuMzZDMjU1LjY3IDQuODMgMjU1LjM2IDQuNTcgMjU0Ljk2IDQuNTdDMjU0LjQxIDQuNTcgMjUzLjc5IDUuMzcgMjUzLjExIDYuOTVaTTI2MS42NSAyMi42OEMyNjIuMTYgMjMuMTkgMjYyLjQxIDIzLjk0IDI2Mi40MSAyNC45MkMyNjIuNDEgMjUuNzMgMjYyLjI0IDI3LjI0IDI2MS45IDI5LjQ2QzI2MS41OSAzMS4zNCAyNjEuMzUgMzMuMTIgMjYxLjE2IDM0LjhDMjYwLjk4IDM2LjQ4IDI2MC44OCAzOC4zNSAyNjAuODggNDAuNDJDMjYwLjg4IDQxLjU5IDI2MC42NCA0Mi40MyAyNjAuMTcgNDIuOTRDMjU5LjY5IDQzLjQ1IDI1OC45MSA0My43IDI1Ny44MyA0My43QzI1Ni44MSA0My43IDI1Ni4wNyA0My40NCAyNTUuNjEgNDIuOTJDMjU1LjE1IDQyLjM5IDI1NC45MiA0MS42MSAyNTQuOTIgNDAuNTZDMjU0LjkyIDM5LjMzIDI1NS4xMyAzNy4yOSAyNTUuNTYgMzQuNDVDMjU1LjkzIDMxLjk5IDI1Ni4xMiAzMC40MSAyNTYuMTIgMjkuNzRDMjU2LjEyIDI5LjI0IDI1NS45NSAyOSAyNTUuNjEgMjlDMjU1LjIxIDI5IDI1NC42NCAyOS41MSAyNTMuOSAzMC41NUMyNTMuMTYgMzEuNTggMjUyLjQyIDMyLjk0IDI1MS42OCAzNC42NEMyNTAuOTQgMzYuMzQgMjUwLjM0IDM4LjEyIDI0OS44NyA0MEMyNDkuNTMgNDEuNDUgMjQ5LjE0IDQyLjQzIDI0OC42OSA0Mi45NEMyNDguMjUgNDMuNDUgMjQ3LjU1IDQzLjcgMjQ2LjU5IDQzLjdDMjQ1LjYzIDQzLjcgMjQ0LjkzIDQzLjM2IDI0NC40OCA0Mi42NkMyNDQuMDQgNDEuOTcgMjQzLjc0IDQwLjkgMjQzLjU4IDM5LjQ1QzI0My40MyAzOCAyNDMuMzUgMzUuODcgMjQzLjM1IDMzLjA3QzI0My4zNSAyOC4zMiAyNDMuODQgMjMuMzcgMjQ0LjgxIDE4LjIyQzI0NS43OCAxMy4wNyAyNDcuMjEgOC43NCAyNDkuMTEgNS4yNEMyNTEuMDEgMS43NCAyNTMuMjggLTAuMDEgMjU1LjkzIC0wLjAxQzI1Ny4zNSAtMC4wMSAyNTguNSAwLjYgMjU5LjM4IDEuODJDMjYwLjI2IDMuMDQgMjYwLjcgNC42MiAyNjAuNyA2LjU2QzI2MC43IDkuNjggMjU5Ljc5IDEyLjkxIDI1Ny45NyAxNi4yNUMyNTYuMTUgMTkuNiAyNTMuMTkgMjMuNTEgMjQ5LjA5IDI3Ljk4QzI0OC45OSAyOS41OCAyNDguOTUgMzEuMjMgMjQ4Ljk1IDMyLjkzQzI0OS45NyAzMC4zMSAyNTEuMSAyOC4xNyAyNTIuMzUgMjYuNTJDMjUzLjYgMjQuODcgMjU0LjgzIDIzLjY5IDI1Ni4wNSAyMi45OEMyNTcuMjcgMjIuMjcgMjU4LjM4IDIxLjkyIDI1OS40IDIxLjkyQzI2MC4zOSAyMS45MiAyNjEuMTQgMjIuMTcgMjYxLjY1IDIyLjY4WiIvPjxwYXRoIGZpbGw9IiM1MkMzQkUiIGQ9Ik0zMC45MSA2Mi4wMkg2Ny4zNHYxSDMwLjkxWk0xOTUuMDcgNjIuMDJIMjMxLjV2MUgxOTUuMDdaIi8+PHBhdGggZmlsbD0iIzlEOUZBMiIgZD0iTTc2LjYgNTguMjhMNzYuNiA2Ni43TDc3LjgyIDY2LjdDNzkuMTkgNjYuNyA4MC4yNyA2Ni4zMiA4MS4wNiA2NS41NUM4MS45IDY0LjcxIDgyLjMzIDYzLjY5IDgyLjMzIDYyLjQ5QzgyLjMzIDYxLjI5IDgxLjkgNjAuMjcgODEuMDYgNTkuNDJDODAuMjcgNTguNjYgNzkuMTkgNTguMjggNzcuODIgNTguMjhMNzYuNiA1OC4yOFpNNzcuODIgNTcuNzJDNzkuMzkgNTcuNzMgODAuNjEgNTguMTcgODEuNDcgNTkuMDRDODIuNDIgNTkuOTkgODIuOSA2MS4xNCA4Mi45IDYyLjQ5QzgyLjkgNjMuODQgODIuNDIgNjQuOTkgODEuNDcgNjUuOTVDODAuNjEgNjYuODEgNzkuMzkgNjcuMjQgNzcuODIgNjcuMjVMNzYuMDYgNjcuMjVMNzYuMDYgNTcuNzJMNzcuODIgNTcuNzJaTTkwLjU4IDU3LjcyTDkxLjEyIDU3LjcyTDkxLjEyIDY0LjU3QzkxLjAyIDY1LjMgOTAuNzIgNjUuOTIgOTAuMjEgNjYuNDNDODkuNiA2Ny4wMyA4OC44NyA2Ny4zNCA4OC4wMSA2Ny4zNEM4Ny4xNSA2Ny4zNCA4Ni40MiA2Ny4wMyA4NS44MSA2Ni40M0M4NS4yIDY1LjgyIDg0LjkgNjUuMDkgODQuOSA2NC4yM0w4NC45IDU3LjcyTDg1LjQ0IDU3LjcyTDg1LjQ0IDY0LjIzQzg1LjQ0IDY0LjkzIDg1LjY5IDY1LjU0IDg2LjE5IDY2LjA0Qzg2LjcgNjYuNTQgODcuMyA2Ni43OSA4OC4wMSA2Ni43OUM4OC43MiA2Ni43OSA4OS4zMyA2Ni41NCA4OS44MyA2Ni4wNEM5MC4zMyA2NS41NCA5MC41OCA2NC45MyA5MC41OCA2NC4yM0w5MC41OCA1Ny43MlpNOTQgNTguMjdMOTQgNjMuNEw5NS42MiA2My40Qzk2LjMyIDYzLjQgOTYuOTMgNjMuMTUgOTcuNDMgNjIuNjVDOTcuOTMgNjIuMTUgOTguMTggNjEuNTQgOTguMTggNjAuODNDOTguMTggNjAuMTIgOTcuOTMgNTkuNTIgOTcuNDMgNTkuMDJDOTYuOTMgNTguNTIgOTYuMzIgNTguMjcgOTUuNjIgNTguMjdMOTQgNTguMjdaTTk1Ljc4IDYzLjk1TDk0IDYzLjk1TDk0IDY3LjI1TDkzLjQ2IDY3LjI1TDkzLjQ2IDU3LjcyTDk1Ljk2IDU3LjcyQzk2LjY5IDU3LjgyIDk3LjMxIDU4LjEyIDk3LjgxIDU4LjYzQzk4LjQyIDU5LjI0IDk4LjcyIDU5Ljk4IDk4LjcyIDYwLjgzQzk4LjcyIDYxLjY5IDk4LjQyIDYyLjQzIDk3LjgxIDYzLjAzQzk3LjM5IDYzLjQ2IDk2LjkxIDYzLjczIDk2LjM2IDYzLjg2TDk4LjU2IDY3LjI1TDk3LjkgNjcuMjVMOTUuNzggNjMuOTVaTTEwMS4yOSA1OC4yN0wxMDEuMjkgNjMuNEwxMDIuOTEgNjMuNEMxMDMuNjEgNjMuNCAxMDQuMjIgNjMuMTUgMTA0LjcyIDYyLjY1QzEwNS4yMiA2Mi4xNSAxMDUuNDggNjEuNTQgMTA1LjQ4IDYwLjgzQzEwNS40OCA2MC4xMiAxMDUuMjIgNTkuNTIgMTA0LjcyIDU5LjAyQzEwNC4yMiA1OC41MiAxMDMuNjEgNTguMjcgMTAyLjkxIDU4LjI3TDEwMS4yOSA1OC4yN1pNMTAzLjA3IDYzLjk1TDEwMS4yOSA2My45NUwxMDEuMjkgNjcuMjVMMTAwLjc1IDY3LjI1TDEwMC43NSA1Ny43MkwxMDMuMjUgNTcuNzJDMTAzLjk4IDU3LjgyIDEwNC42IDU4LjEyIDEwNS4xIDU4LjYzQzEwNS43MSA1OS4yNCAxMDYuMDEgNTkuOTggMTA2LjAxIDYwLjgzQzEwNi4wMSA2MS42OSAxMDUuNzEgNjIuNDMgMTA1LjEgNjMuMDNDMTA0LjY4IDYzLjQ2IDEwNC4yIDYzLjczIDEwMy42NiA2My44NkwxMDUuODUgNjcuMjVMMTA1LjE5IDY3LjI1TDEwMy4wNyA2My45NVpNMTEyLjUxIDYyLjUzTDExMS4wNiA1OC41M0wxMDkuNiA2Mi41M0wxMTIuNTEgNjIuNTNaTTExMS4zMyA1Ny43MkwxMTQuNzkgNjcuMjVMMTE0LjIyIDY3LjI1TDExMi43IDYzLjA2TDEwOS40MSA2My4wNkwxMDcuODUgNjcuMjVMMTA3LjI4IDY3LjI1TDExMC43OCA1Ny43MkwxMTEuMzMgNTcuNzJaTTExOC4zMSA1OC4yNkwxMTguMzEgNjcuMjVMMTE3Ljc4IDY3LjI1TDExNy43OCA1OC4yNkwxMTUuMzYgNTguMjZMMTE1LjM2IDU3LjcyTDEyMC43MiA1Ny43MkwxMjAuNzIgNTguMjZMMTE4LjMxIDU4LjI2Wk0xMzEuMjMgNjIuNTNMMTI5Ljc5IDU4LjUzTDEyOC4zMyA2Mi41M0wxMzEuMjMgNjIuNTNaTTEzMC4wNiA1Ny43MkwxMzMuNTIgNjcuMjVMMTMyLjk1IDY3LjI1TDEzMS40MyA2My4wNkwxMjguMTMgNjMuMDZMMTI2LjU4IDY3LjI1TDEyNi4wMSA2Ny4yNUwxMjkuNTEgNTcuNzJMMTMwLjA2IDU3LjcyWk0xMzUuMTIgNjcuMjVMMTM1LjEyIDU3LjcyTDEzNS42NiA1Ny43MkwxMzUuNjYgNjYuNzFMMTM5LjI5IDY2LjcxTDEzOS4yOSA2Ny4yNUwxMzUuMTIgNjcuMjVaTTE0OS45NCA2Mi41M0wxNDguNDkgNTguNTNMMTQ3LjA0IDYyLjUzTDE0OS45NCA2Mi41M1pNMTQ4Ljc3IDU3LjcyTDE1Mi4yMyA2Ny4yNUwxNTEuNjYgNjcuMjVMMTUwLjE0IDYzLjA2TDE0Ni44NCA2My4wNkwxNDUuMjkgNjcuMjVMMTQ0LjcyIDY3LjI1TDE0OC4yMiA1Ny43MkwxNDguNzcgNTcuNzJaTTE1NC4zNyA1OC4yN0wxNTQuMzcgNjMuNEwxNTUuOTkgNjMuNEMxNTYuNjkgNjMuNCAxNTcuMyA2My4xNSAxNTcuOCA2Mi42NUMxNTguMyA2Mi4xNSAxNTguNTUgNjEuNTQgMTU4LjU1IDYwLjgzQzE1OC41NSA2MC4xMiAxNTguMyA1OS41MiAxNTcuOCA1OS4wMkMxNTcuMyA1OC41MiAxNTYuNjkgNTguMjcgMTU1Ljk5IDU4LjI3TDE1NC4zNyA1OC4yN1pNMTU2LjE1IDYzLjk1TDE1NC4zNyA2My45NUwxNTQuMzcgNjcuMjVMMTUzLjgzIDY3LjI1TDE1My44MyA1Ny43MkwxNTYuMzMgNTcuNzJDMTU3LjA2IDU3LjgyIDE1Ny42NyA1OC4xMiAxNTguMTggNTguNjNDMTU4Ljc5IDU5LjI0IDE1OS4wOSA1OS45OCAxNTkuMDkgNjAuODNDMTU5LjA5IDYxLjY5IDE1OC43OSA2Mi40MyAxNTguMTggNjMuMDNDMTU3Ljc2IDYzLjQ2IDE1Ny4yOCA2My43MyAxNTYuNzMgNjMuODZMMTU4LjkzIDY3LjI1TDE1OC4yNyA2Ny4yNUwxNTYuMTUgNjMuOTVaTTE2NS42NyA1OC4xM0MxNjQuNDggNTguMTMgMTYzLjQ1IDU4LjU2IDE2Mi42MSA1OS40MUMxNjEuNzYgNjAuMjYgMTYxLjMzIDYxLjI4IDE2MS4zMyA2Mi40N0MxNjEuMzMgNjMuNjcgMTYxLjc2IDY0LjcgMTYyLjYxIDY1LjU1QzE2My40NSA2Ni40IDE2NC40OCA2Ni44MiAxNjUuNjcgNjYuODJDMTY2Ljg3IDY2LjgyIDE2Ny45IDY2LjQgMTY4Ljc1IDY1LjU1QzE2OS41OSA2NC43IDE3MC4wMiA2My42NyAxNzAuMDIgNjIuNDdDMTcwLjAyIDYxLjI4IDE2OS41OSA2MC4yNiAxNjguNzUgNTkuNDFDMTY3LjkgNTguNTYgMTY2Ljg3IDU4LjEzIDE2NS42NyA1OC4xM1pNMTY5LjEzIDU5LjAyQzE3MC4wOSA1OS45OCAxNzAuNTcgNjEuMTMgMTcwLjU3IDYyLjQ3QzE3MC41NyA2My44MyAxNzAuMDkgNjQuOTggMTY5LjEzIDY1Ljk0QzE2OC4xOCA2Ni44OSAxNjcuMDIgNjcuMzcgMTY1LjY3IDY3LjM3QzE2NC4zMiA2Ny4zNyAxNjMuMTcgNjYuODkgMTYyLjIyIDY1Ljk0QzE2MS4yNiA2NC45OCAxNjAuNzkgNjMuODMgMTYwLjc5IDYyLjQ3QzE2MC43OSA2MS4xMyAxNjEuMjYgNTkuOTggMTYyLjIyIDU5LjAyQzE2My4xNyA1OC4wNyAxNjQuMzIgNTcuNTkgMTY1LjY3IDU3LjU5QzE2Ny4wMiA1Ny41OSAxNjguMTggNTguMDcgMTY5LjEzIDU5LjAyWk0xNzguMjUgNTcuNzJMMTc4Ljc5IDU3LjcyTDE3OC43OSA2NC41N0MxNzguNjkgNjUuMyAxNzguMzkgNjUuOTIgMTc3Ljg4IDY2LjQzQzE3Ny4yNyA2Ny4wMyAxNzYuNTQgNjcuMzQgMTc1LjY4IDY3LjM0QzE3NC44MiA2Ny4zNCAxNzQuMDggNjcuMDMgMTczLjQ4IDY2LjQzQzE3Mi44NyA2NS44MiAxNzIuNTcgNjUuMDkgMTcyLjU3IDY0LjIzTDE3Mi41NyA1Ny43MkwxNzMuMTEgNTcuNzJMMTczLjExIDY0LjIzQzE3My4xMSA2NC45MyAxNzMuMzYgNjUuNTQgMTczLjg2IDY2LjA0QzE3NC4zNiA2Ni41NCAxNzQuOTcgNjYuNzkgMTc1LjY4IDY2Ljc5QzE3Ni4zOSA2Ni43OSAxNzcgNjYuNTQgMTc3LjUgNjYuMDRDMTc4IDY1LjU0IDE3OC4yNSA2NC45MyAxNzguMjUgNjQuMjNMMTc4LjI1IDU3LjcyWk0xODMuNzEgNjEuOThDMTgzLjAzIDYxLjc1IDE4Mi40OSA2MS40NCAxODIuMSA2MS4wNUMxODEuNzEgNjAuNjYgMTgxLjUxIDYwLjE4IDE4MS41MSA1OS42MkMxODEuNTEgNTkuMDcgMTgxLjcxIDU4LjYgMTgyLjEgNTguMkMxODIuNDkgNTcuODEgMTgyLjk3IDU3LjYxIDE4My41MyA1Ny42MUMxODQuMDggNTcuNjEgMTg0LjU2IDU3LjgxIDE4NC45NiA1OC4yQzE4NS4xOCA1OC40MSAxODUuMzMgNTguNjUgMTg1LjQxIDU4LjkxTDE4NC45MyA1OS4xQzE4NC44NSA1OC45MSAxODQuNzQgNTguNzMgMTg0LjU4IDU4LjU3QzE4NC4yOSA1OC4yOCAxODMuOTQgNTguMTMgMTgzLjUzIDU4LjEzQzE4My4xMiA1OC4xMyAxODIuNzcgNTguMjggMTgyLjQ4IDU4LjU3QzE4Mi4xOSA1OC44NSAxODIuMDUgNTkuMiAxODIuMDUgNTkuNjJDMTgyLjA1IDYwLjAzIDE4Mi4xOSA2MC4zOCAxODIuNDggNjAuNjdDMTgyLjc1IDYwLjkzIDE4My4xMiA2MS4xOCAxODMuNiA2MS40QzE4NC4zNiA2MS42NCAxODUgNjIuMDMgMTg1LjUzIDYyLjU1QzE4Ni4wNyA2My4xIDE4Ni4zNSA2My43NiAxODYuMzUgNjQuNTRDMTg2LjM1IDY1LjMyIDE4Ni4wNyA2NS45OSAxODUuNTIgNjYuNTRDMTg0Ljk3IDY3LjA5IDE4NC4zMSA2Ny4zNyAxODMuNTMgNjcuMzdDMTgyLjc1IDY3LjM3IDE4Mi4wOCA2Ny4wOSAxODEuNTQgNjYuNTNDMTgxLjA5IDY2LjA5IDE4MC44MyA2NS41OCAxODAuNzQgNjVMMTgxLjI1IDY0LjgxQzE4MS4zIDY1LjMzIDE4MS41MiA2NS43OCAxODEuOTEgNjYuMTZDMTgyLjM2IDY2LjYxIDE4Mi45IDY2Ljg0IDE4My41MyA2Ni44NEMxODQuMTYgNjYuODQgMTg0LjcxIDY2LjYxIDE4NS4xNiA2Ni4xNkMxODUuNiA2NS43MSAxODUuODMgNjUuMTcgMTg1LjgzIDY0LjU0QzE4NS44MyA2My45MSAxODUuNiA2My4zNyAxODUuMTYgNjIuOTJDMTg0Ljc2IDYyLjUyIDE4NC4yOCA2Mi4yMSAxODMuNzEgNjEuOThaIi8+PC9zdmc+" data-back="https://service.shades.orionstaging.dev/employee.php" data-invoice=""></div><script>/* A small Excel (.xlsx) writer, so the reports need no outside library.
+   makeXlsx([{ name, widths:[..], rows:[[cell,..],..], head:1, filter:true }]) returns a Blob.
+   A cell is a string, a number, null, or { v, t:'money'|'date'|'int'|'share', b:bold, f:'formula' }. Dates are 'YYYY-MM-DD hh:mm:ss' text. */
+(function () {
+  'use strict';
+  var enc = new TextEncoder(), T = new Uint32Array(256);
+  for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; T[n] = c >>> 0; }
+  function crc(b) { var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function x(s) { return String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function col(i) { var s = ''; i++; while (i) { s = String.fromCharCode(65 + (i - 1) % 26) + s; i = Math.floor((i - 1) / 26); } return s; }
+  function serial(d) { var m = /^(\d{4})-(\d\d)-(\d\d)(?:[ T](\d\d):(\d\d)(?::(\d\d))?)?/.exec(d); return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)) / 864e5 + 25569 : null; }
+  function zip(files) {
+    var parts = [], dir = [], at = 0;
+    files.forEach(function (f) {
+      var name = enc.encode(f[0]), data = enc.encode(f[1]), sum = crc(data), h = new DataView(new ArrayBuffer(30)), d = new DataView(new ArrayBuffer(46));
+      [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, 0, 2], [12, 0x5A21, 2], [14, sum, 4], [18, data.length, 4], [22, data.length, 4], [26, name.length, 2], [28, 0, 2]].forEach(function (p) { p[2] === 4 ? h.setUint32(p[0], p[1], true) : h.setUint16(p[0], p[1], true); });
+      [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, 0, 2], [14, 0x5A21, 2], [16, sum, 4], [20, data.length, 4], [24, data.length, 4], [28, name.length, 2], [42, at, 4]].forEach(function (p) { p[2] === 4 ? d.setUint32(p[0], p[1], true) : d.setUint16(p[0], p[1], true); });
+      parts.push(new Uint8Array(h.buffer), name, data); dir.push(new Uint8Array(d.buffer), name); at += 30 + name.length + data.length;
+    });
+    var size = dir.reduce(function (a, b) { return a + b.length; }, 0), e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, at, true);
+    return new Blob(parts.concat(dir, [new Uint8Array(e.buffer)]), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+  /* styles: 0 text, 1 heading, 2 money, 3 date, 4 whole number, 5 share; +5 gives the bold one (7 money, 8 date, 9 whole, 10 share), 6 bold text, 11 title, 12 one decimal, 13 change (14, 15 bold) */
+  var STYLE = { text: 0, head: 1, money: 2, date: 3, int: 4, share: 5 };
+  var styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="4"><numFmt numFmtId="166" formatCode="#,##0.0"/><numFmt numFmtId="167" formatCode="+0%;-0%;0%"/><numFmt numFmtId="164" formatCode="#,##0.00"/><numFmt numFmtId="165" formatCode="dd\\ mmm\\ yyyy\\ hh:mm"/></numFmts>' +
+    '<fonts count="4"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font><font><b/><sz val="14"/><name val="Arial"/></font></fonts>' +
+    '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF3B5551"/></patternFill></fill></fills>' +
+    '<borders count="2"><border/><border><left/><right/><top style="thin"><color rgb="FF3B5551"/></top><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="16">' +
+    '<xf numFmtId="0" fontId="0" applyAlignment="1"><alignment vertical="top"/></xf><xf numFmtId="0" fontId="1" fillId="2" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf>' +
+    '<xf numFmtId="164" fontId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="left"/></xf><xf numFmtId="3" fontId="0" applyNumberFormat="1"/><xf numFmtId="9" fontId="0" applyNumberFormat="1"/>' +
+    '<xf numFmtId="0" fontId="2" borderId="1" applyFont="1" applyBorder="1"/><xf numFmtId="164" fontId="2" borderId="1" applyNumberFormat="1" applyFont="1" applyBorder="1"/><xf numFmtId="165" fontId="2" borderId="1" applyNumberFormat="1" applyFont="1" applyBorder="1"/><xf numFmtId="3" fontId="2" borderId="1" applyNumberFormat="1" applyFont="1" applyBorder="1"/><xf numFmtId="9" fontId="2" borderId="1" applyNumberFormat="1" applyFont="1" applyBorder="1"/>' +
+    '<xf numFmtId="0" fontId="3" applyFont="1"/><xf numFmtId="166" fontId="0" applyNumberFormat="1"/><xf numFmtId="167" fontId="0" applyNumberFormat="1"/><xf numFmtId="166" fontId="2" borderId="1" applyNumberFormat="1" applyFont="1" applyBorder="1"/><xf numFmtId="167" fontId="2" borderId="1" applyNumberFormat="1" applyFont="1" applyBorder="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  function sheet(s) {
+    var out = ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'], head = s.head || 1, last = s.rows[head - 1].length - 1;
+    out.push('<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"' + (s.first ? ' tabSelected="1"' : '') + '><pane ySplit="' + head + '" topLeftCell="A' + (head + 1) + '" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>');
+    s.widths.forEach(function (w, i) { out.push('<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'); }); out.push('</cols><sheetData>');
+    s.rows.forEach(function (r, y) {
+      out.push('<row r="' + (y + 1) + '">');
+      r.forEach(function (v, i) {
+        if (v === null || v === undefined || v === '') return;
+        var c = typeof v === 'object' ? v : { v: v }, ref = col(i) + (y + 1), st = y === head - 1 ? 1 : c.title ? 11 : c.t === 'dec' ? (c.b ? 14 : 12) : c.t === 'change' ? (c.b ? 15 : 13) : (STYLE[c.t] || 0) + (c.b ? (c.t ? 5 : 6) : 0), val = c.t === 'date' ? serial(c.v) : c.v;
+        if (val === null || val === undefined || val === '') return;
+        if (typeof val === 'number') out.push('<c r="' + ref + '" s="' + st + '">' + (c.f ? '<f>' + x(c.f) + '</f>' : '') + '<v>' + val + '</v></c>');
+        else out.push('<c r="' + ref + '" s="' + st + '" t="inlineStr"><is><t xml:space="preserve">' + x(val) + '</t></is></c>');
+      });
+      out.push('</row>');
+    });
+    out.push('</sheetData>'); if (s.filter) out.push('<autoFilter ref="A' + head + ':' + col(last) + (s.filterTo || s.rows.length) + '"/>');
+    out.push('<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToHeight="0"/></worksheet>');
+    return out.join('');
+  }
+  window.makeXlsx = function (sheets) {
+    var H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', P = 'http://schemas.openxmlformats.org/package/2006/';
+    sheets[0].first = true;
+    var f = [['[Content_Types].xml', H + '<Types xmlns="' + P + 'content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + sheets.map(function (s, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('') + '</Types>'],
+      ['_rels/.rels', H + '<Relationships xmlns="' + P + 'relationships"><Relationship Id="rId1" Type="' + R + '/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+      ['xl/workbook.xml', H + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="' + R + '"><sheets>' + sheets.map(function (s, i) { return '<sheet name="' + x(s.name.slice(0, 31)) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets></workbook>'],
+      ['xl/_rels/workbook.xml.rels', H + '<Relationships xmlns="' + P + 'relationships">' + sheets.map(function (s, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="' + R + '/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') + '<Relationship Id="rId' + (sheets.length + 1) + '" Type="' + R + '/styles" Target="styles.xml"/></Relationships>'],
+      ['xl/styles.xml', styles]];
+    sheets.forEach(function (s, i) { f.push(['xl/worksheets/sheet' + (i + 1) + '.xml', sheet(s)]); });
+    return zip(f);
+  };
+})();
+</script><script>/* The management reports: what each one counts. No page code here, so every number can be checked on its own.
+   A report returns { figures, say, charts, tables, notes }. Money is in halalas. One description makes the page, the Excel file and the paper version. */
+(function () {
+  'use strict';
+  var L = window.SHADES_LIB = {}, DAYS = 'Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.split(' '), MONTHS = 'January February March April May June July August September October November December'.split(' ');
+  /* plan number in the booking system: name and length in months, as published with the website's membership plans */
+  var PLANS = L.PLANS = { 1: ['Solo, 1 year', 12], 2: ['Duo, 1 year', 12], 3: ['Group, 1 year', 12], 4: ['Solo discounted, 1 year', 6], 5: ['Duo discounted, 1 year', 6], 6: ['Group discounted, 1 year', 6], 7: ['Annual chalet', 12], 8: ['Solo, 94 days', 3], 9: ['Duo, 94 days', 3], 10: ['Group, 94 days', 3], 11: ['Solo for gentlemen, 1 year', 12] };
+  var GROUPS = ['Women', 'Men', 'Ages 11 to 18', 'Children', 'Helpers and nannies'], KIND = { day: 'Day visits', hotel: 'Hotel', chalet: 'Chalets', glamp: 'Glamping', '': 'Other bookings' };
+
+  function add(d, n) { var t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
+  function months(d, n) { var y = +d.slice(0, 4), m = +d.slice(5, 7) - 1 + n, last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); return new Date(Date.UTC(y, m, Math.min(+d.slice(8, 10), last), 12)).toISOString().slice(0, 10); }
+  function between(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 864e5); }
+  function wd(d) { return new Date(d + 'T12:00:00Z').getUTCDay(); }
+  function sum(a, f) { return a.reduce(function (t, x) { return t + (typeof f === 'string' ? x[f] : f(x)); }, 0); }
+  function by(a, key) { var m = {}, o = []; a.forEach(function (x) { var k = key(x); if (!Object.prototype.hasOwnProperty.call(m, k)) { m[k] = { k: k, list: [] }; o.push(m[k]); } m[k].list.push(x); }); return o; }
+  function desc(f) { return function (a, b) { return f(b) - f(a); }; }
+  function div(a, b) { return b ? a / b : null; }
+  function change(now, was) { return was ? (now - was) / was : null; }
+  /* for tables: something that was not there before has no percentage, it is new */
+  function chg(now, was) { return was ? change(now, was) : now ? 'New' : null; }
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function nice(d, y) { return +d.slice(8, 10) + ' ' + MONTHS[d.slice(5, 7) - 1].slice(0, 3) + (y === false ? '' : ' ' + d.slice(0, 4)); }
+  function dayName(d) { return DAYS[wd(d)] + ' ' + nice(d); }
+  L.add = add; L.months = months; L.between = between; L.nice = nice; L.change = change;
+
+  /* ---------- one period, ready to count ---------- */
+  /* raw: the answer of data.php; lines: its sales, already read and sorted into categories; kindOf: which kind of booking a type is */
+  L.view = function (raw, lines, today, kindOf) {
+    var V = { from: raw.from, to: raw.to, today: today, lines: lines, missing: raw.missing || {}, limits: raw.limits || {} }, inside = function (d) { return d >= V.from && d <= V.to; }, people = {};
+    V.days = between(V.from, V.to) + 1; V.paid = lines.filter(function (r) { return r.paid; }); V.open = lines.filter(function (r) { return !r.paid; });
+    (raw.guests || []).forEach(function (g) {
+      var age = String(g[2] || '').toLowerCase().replace(/\s/g, ''), who = /household|helper|nanny/.test(age) ? 4 : /^(under10|kids)|^2-10/.test(age) ? 3 : /^11-18/.test(age) ? 2 : /^m/i.test(g[1] || '') ? 1 : 0;
+      (people[g[0]] = people[g[0]] || [0, 0, 0, 0, 0])[who] += +g[3];
+    });
+    V.bookings = (raw.bookings || []).map(function (b) {
+      var o = { id: +b[0], type: String(b[1] || ''), state: +b[2], asked: String(b[3] || '').slice(0, 10), day: String(b[4] || '').slice(0, 10), end: String(b[5] || '').slice(0, 10), price: Math.round(+b[6] * 100) || 0, refer: String(b[7] || '').trim() };
+      o.kind = kindOf(o.type); o.who = people[o.id] || [0, 0, 0, 0, 0]; o.guests = sum(o.who, function (n) { return n; }); o.good = o.state === 5 || o.state === 7; o.came = o.state === 7;
+      o.stay = o.kind !== 'day' && o.kind !== '' && o.end > o.day; o.nights = o.stay ? between(o.day, o.end) : 0; return o;
+    });
+    V.visits = V.bookings.filter(function (b) { return b.good && inside(b.day); });
+    V.asked = V.bookings.filter(function (b) { return inside(b.asked); });
+    /* a stay is counted night by night, so one that crosses the end of the month is split correctly */
+    V.nights = []; V.bookings.forEach(function (b) { if (b.stay && b.good) for (var i = 0; i < b.nights; i++) { var d = add(b.day, i); if (inside(d)) V.nights.push({ day: d, kind: b.kind, value: b.price / b.nights, b: b }); } });
+    V.free = (raw.free || []).map(function (f) { return { booking: +f[0], reason: String(f[1] || '').trim() || 'No reason', by: String(f[2] || '').trim() || 'Not recorded', day: String(f[3]).slice(0, 10), kind: kindOf(f[4] || ''), value: Math.round(+f[5] * 115) || 0, guests: sum(people[f[0]] || [0], function (n) { return n; }) }; });
+    V.members = (raw.members || []).map(function (m) { var p = PLANS[m[1]] || ['Plan ' + m[1], 12], start = String(m[4] || '').slice(0, 10), o = { id: +m[0], plan: p[0], state: +m[2], created: String(m[3] || '').slice(0, 10), start: start, on: +m[2] === 7 && +m[5] !== 0, heard: String(m[7] || '').trim(), people: +m[8] || 0 }; o.end = o.on ? String(m[9] || '') : ''; return o; });
+    V.activeOn = function (d) { return V.members.filter(function (m) { return m.on && m.start <= d && m.end >= d; }); };
+    V.newMembers = V.members.filter(function (m) { return m.on && inside(m.start); });
+    /* open: a guest came or the counter sold something. An online booking sent on a closed day does not make it an open day */
+    V.counter = lines.filter(function (r) { return !r.isBooking && !r.isMember; }); var open = {}; V.counter.forEach(function (r) { open[r.day] = 1; }); V.visits.forEach(function (b) { open[b.day] = 1; }); V.openDays = Object.keys(open).sort();
+    V.guestTotal = sum(V.visits, 'guests'); V.total = sum(V.paid, 'total');
+    return V;
+  };
+
+  /* ---------- pieces used by more than one report ---------- */
+  function long(V) { return V.days > 62; }
+  /* one point for each day, or for each month when the period is long. The compared period is laid beside it, first day next to first day */
+  function steps(V) { var o = [], d; if (long(V)) for (d = V.from.slice(0, 7); d <= V.to.slice(0, 7); d = months(d + '-01', 1).slice(0, 7)) o.push(d); else for (d = V.from; d <= V.to; d = add(d, 1)) o.push(d); return o; }
+  function overTime(V, P, list, dayOf, value, name, t) {
+    function tally(X) { var m = {}; list(X).forEach(function (x) { var k = long(V) ? dayOf(x).slice(0, 7) : dayOf(x); m[k] = (m[k] || 0) + value(x); }); return m; }
+    var a = tally(V), was = P ? tally(P) : null, old = P ? steps(P) : []; return { type: 'cols', name: name, t: t, long: long(V), data: steps(V).map(function (k, i) { return { k: k, name: long(V) ? MONTHS[k.slice(5, 7) - 1] + ' ' + k.slice(0, 4) : dayName(k), v: a[k] || 0, was: was && old[i] ? was[old[i]] || 0 : null, wasName: old[i] ? long(V) ? MONTHS[old[i].slice(5, 7) - 1] + ' ' + old[i].slice(0, 4) : dayName(old[i]) : '' }; }) };
+  }
+  function fig(name, v, t, was, good) { return { name: name, v: v, t: t, was: was === undefined ? null : was, good: good === undefined ? 1 : good }; }
+  function col(name, t, o) { var c = { name: name, t: t || 'text' }; for (var k in o || {}) c[k] = o[k]; return c; }
+  function cats(V) { var o = by(V.paid, function (r) { return r.catName; }).sort(desc(function (g) { return sum(g.list, 'total'); })); return o.filter(function (g) { return g.k !== 'Needs a category'; }).concat(o.filter(function (g) { return g.k === 'Needs a category'; })); }
+  function weekdays(V) {
+    var seen = [0, 0, 0, 0, 0, 0, 0], g = [0, 0, 0, 0, 0, 0, 0], s = g.slice(), m = g.slice(); V.openDays.forEach(function (d) { seen[wd(d)]++; }); V.visits.forEach(function (b) { g[wd(b.day)] += b.guests; }); V.counter.forEach(function (r) { if (r.paid) { s[wd(r.day)]++; m[wd(r.day)] += r.total; } });
+    return [1, 2, 3, 4, 5, 6, 0].filter(function (i) { return seen[i]; }).map(function (i) { return { name: DAYS[i], days: seen[i], guests: g[i] / seen[i], sales: s[i] / seen[i], money: Math.round(m[i] / seen[i]) }; });
+  }
+  function groups(V) { return GROUPS.map(function (n, i) { return { name: n, v: sum(V.visits, function (b) { return b.who[i]; }) }; }); }
+  function noMembers(V) { return V.paid.filter(function (r) { return !r.isMember; }); }
+  function perGuest(V) { return V.guestTotal ? Math.round(sum(noMembers(V), 'total') / V.guestTotal) : null; }
+  function places(V, kind) { return +V.limits[kind === 'glamp' ? 'MAX_GLAMP' : 'MAX_CHALET'] || 0; }
+  function full(V) { var n = 0, p = 0; ['chalet', 'glamp'].forEach(function (k) { if (places(V, k)) { p += places(V, k) * V.days; n += V.nights.filter(function (x) { return x.kind === k; }).length; } }); return div(n, p); }
+  function discounts(V) { return V.lines.filter(function (r) { return r.off > 0 && r.off < 100; }).map(function (r) { return { r: r, off: r.off, value: Math.round(r.total / (1 - r.off / 100)) - r.total }; }); }
+  function top(list, f) { return list.length ? list.reduce(function (a, b) { return f(b) > f(a) ? b : a; }) : null; }
+
+  /* ---------- the figures of the Statistics page ---------- */
+  L.NOTE = 'Guests and bookings are counted on the day of the visit, when the booking is paid. Sales per guest leaves out memberships.';
+  L.headline = function (V, P) {
+    var f = [fig('Paid sales, with VAT', V.total, 'money', P && P.total)];
+    if (!V.missing.bookings) f.push(fig('Guests', V.guestTotal, 'int', P && P.guestTotal), fig('Paid bookings', V.visits.length, 'int', P && P.visits.length), fig('Sales per guest', perGuest(V), 'money', P && perGuest(P)), fig('Nights sold', V.nights.length, 'int', P && P.nights.length));
+    if (!V.missing.members) f.push(fig('Active memberships', V.activeOn(V.to).length, 'int', P && P.activeOn(P.to).length)); return f;
+  };
+  L.salesOverTime = function (V, P) { return overTime(V, P, function (X) { return X.paid; }, function (r) { return r.day; }, function (r) { return r.total; }, long(V) ? 'Paid sales by month' : 'Paid sales by day', 'money'); };
+  L.byCategory = function (V, P) {
+    var was = {}; if (P) cats(P).forEach(function (g) { was[g.k] = sum(g.list, 'total'); }); var list = cats(V), seen = {}, rows = list.map(function (g) { var t = sum(g.list, 'total'); seen[g.k] = 1; return [g.k, g.list.length, t, div(t, V.total), was[g.k] || 0, chg(t, was[g.k])]; });
+    for (var k in was) if (!seen[k]) rows.push([k, 0, 0, 0, was[k], -1]);
+    return { name: 'Sales by category', bar: 2, link: function (r) { return { cat: r[0], status: 'paid' }; }, cols: [col('Category'), col('Sales', 'int'), col('Paid (SAR)', 'money'), col('Share', 'share')].concat(P ? [col('Compared period', 'money'), col('Change', 'change')] : []), rows: P ? rows : rows.map(function (r) { return r.slice(0, 4); }), total: ['Total', V.paid.length, V.total, V.total ? 1 : 0].concat(P ? [P.total, chg(V.total, P.total)] : []) };
+  };
+  L.weekChart = function (V) { return { type: 'cols', name: 'Guests on an average day', t: 'dec', plain: true, data: weekdays(V).map(function (d) { return { k: d.name, name: d.name, short: d.name.slice(0, 3), v: d.guests, was: null }; }) }; };
+  L.whoCame = function (V, P) { var was = P ? groups(P) : null, all = V.guestTotal; return { name: 'Who came', bar: 1, cols: [col('Guests'), col('Number', 'int'), col('Share', 'share')].concat(P ? [col('Compared period', 'int'), col('Change', 'change')] : []), rows: groups(V).map(function (g, i) { return [g.name, g.v, div(g.v, all)].concat(P ? [was[i].v, chg(g.v, was[i].v)] : []); }), total: ['Total', all, all ? 1 : 0].concat(P ? [P.guestTotal, chg(all, P.guestTotal)] : []) }; };
+  L.payments = function (V) { return { name: 'How guests paid', bar: 2, link: function (r) { return { pay: r[0], status: 'paid' }; }, cols: [col('Paid by'), col('Sales', 'int'), col('Paid (SAR)', 'money'), col('Share', 'share')], rows: by(V.paid, function (r) { return r.payLabel; }).map(function (g) { var t = sum(g.list, 'total'); return [g.k, g.list.length, t, div(t, V.total)]; }).sort(desc(function (r) { return r[2]; })), total: ['Total', V.paid.length, V.total, V.total ? 1 : 0] }; };
+
+  /* ---------- the reports ---------- */
+  var R = L.reports = []; function report(id, group, name, ask, needs, make) { R.push({ id: id, group: group, name: name, ask: ask, needs: needs, make: make, alone: /^(unpaid|staff|busy|sources)$/.test(id) }); }
+
+  report('management', 'For management', 'Management report', 'Everything in one document, for a meeting.', '', function (V, P) {
+    var parts = ['category', 'visitors', 'busy', 'stays', 'requests', 'members', 'giveaway', 'unpaid'].map(L.get).filter(function (r) { return !V.missing[r.needs]; });
+    return { figures: L.headline(V, P), charts: [L.salesOverTime(V, P)], tables: [], notes: [L.NOTE], parts: parts.map(function (r) { var m = r.make(V, P, true); m.name = r.name; m.id = r.id; return m; }) };
+  });
+
+  report('category', 'Money', 'Sales by category', 'What do we sell, and what is growing?', '', function (V, P) {
+    var t = L.byCategory(V, P), real = t.rows.filter(function (r) { return r[0] !== 'Needs a category' && r[2]; }), up = P ? top(real.filter(function (r) { return r[2] > r[4]; }), function (r) { return r[2] - r[4]; }) : null, down = P ? top(t.rows.filter(function (r) { return r[0] !== 'Needs a category' && r[2] < r[4]; }), function (r) { return r[4] - r[2]; }) : null, say = [];
+    if (real[0]) say.push('Largest: ' + real[0][0] + '.'); if (up) say.push('Grew the most: ' + up[0] + '.'); if (down) say.push('Fell the most: ' + down[0] + '.');
+    return { figures: [fig('Paid sales, with VAT', V.total, 'money', P && P.total), fig('Before VAT', sum(V.paid, 'net'), 'money', P && sum(P.paid, 'net')), fig('VAT', sum(V.paid, 'tax'), 'money', P && sum(P.paid, 'tax')), fig('Sales paid', V.paid.length, 'int', P && P.paid.length)], say: say, charts: [], tables: [t], notes: [] };
+  });
+
+  report('closing', 'Money', 'Daily closing', 'How much came in each day, and how was it paid?', '', function (V, P) {
+    var order = ['Card', 'Cash', 'Cash or card', 'Online'], used = by(V.paid, function (r) { return r.payLabel; }).map(function (g) { return g.k; }).sort(function (a, b) { var x = order.indexOf(a), y = order.indexOf(b); return (x < 0 ? 9 : x) - (y < 0 ? 9 : y) || (a < b ? -1 : 1); }), days = by(V.lines, function (r) { return r.day; }).sort(function (a, b) { return a.k < b.k ? -1 : 1; }), best = top(days, function (d) { return sum(d.list, function (r) { return r.paid ? r.total : 0; }); });
+    function row(name, list) { var p = list.filter(function (r) { return r.paid; }); return [name, p.length].concat(used.map(function (u) { return sum(p, function (r) { return r.payLabel === u ? r.total : 0; }); }), [sum(p, 'total'), sum(list, function (r) { return r.paid ? 0 : r.total; })]); }
+    return { figures: [fig('Paid sales, with VAT', V.total, 'money', P && P.total), fig('Average a day', days.length ? Math.round(V.total / days.length) : null, 'money'), fig('Days with sales', days.length, 'int'), fig('Not marked as paid', sum(V.open, 'total'), 'money')], say: best ? ['The best day was ' + dayName(best.k) + '.'] : [], charts: [L.salesOverTime(V, P)], tables: [{ name: 'By day', cols: [col('Day'), col('Sales', 'int')].concat(used.map(function (u) { return col(u, 'money'); }), [col('Total paid', 'money', { strong: true }), col('Not marked as paid', 'money')]), rows: days.map(function (d) { return row(dayName(d.k), d.list); }), total: row('Total', V.lines) }], notes: used.indexOf('Cash or card') >= 0 ? ['"Cash or card" is paid at the gate. The booking system does not record which of the two.'] : [] };
+  });
+
+  report('items', 'Money', 'Best sellers', 'Which items sell the most at the counter?', '', function (V, P) {
+    var mine = function (X) { return X.paid.filter(function (r) { return !r.isBooking && !r.isMember; }); }, now = mine(V), all = sum(now, 'total'), was = {}; if (P) by(mine(P), function (r) { return r.key; }).forEach(function (g) { was[g.k] = sum(g.list, 'total'); });
+    var list = by(now, function (r) { return r.key; }).map(function (g) { var t = sum(g.list, 'total'); return [g.list[0].what, g.list[0].catName, sum(g.list, 'units'), t, div(t, all)].concat(P ? [was[g.k] || 0, chg(t, was[g.k])] : []); }).sort(desc(function (r) { return r[3]; })), most = top(list, function (r) { return r[2]; });
+    return { figures: [fig('Counter sales', all, 'money', P && sum(mine(P), 'total')), fig('Pieces sold', sum(now, 'units'), 'int', P && sum(mine(P), 'units')), fig('Different items', list.length, 'int'), fig('Average sale', now.length ? Math.round(all / now.length) : null, 'money', P && mine(P).length ? Math.round(sum(mine(P), 'total') / mine(P).length) : null)], say: list.length ? ['"' + list[0][0] + '" earns the most.', most && most[0] !== list[0][0] ? '"' + most[0] + '" sells the most pieces.' : ''].filter(Boolean) : [], charts: [], tables: [{ name: 'Items', bar: 3, link: function (r) { return { q: r[0], status: 'paid' }; }, cols: [col('Item'), col('Category'), col('Pieces', 'int'), col('Paid (SAR)', 'money'), col('Share', 'share')].concat(P ? [col('Compared period', 'money'), col('Change', 'change')] : []), rows: list, total: ['Total', '', sum(now, 'units'), all, all ? 1 : 0].concat(P ? [sum(mine(P), 'total'), chg(all, sum(mine(P), 'total'))] : []) }], notes: ['Bookings and memberships are not in this report. An item staff write in different ways has a line for each.'] };
+  });
+
+  report('vat', 'Money', 'VAT', 'How much VAT is in our paid sales?', '', function (V, P) {
+    function row(name, l) { return [name, l.length, sum(l, 'net'), sum(l, 'tax'), sum(l, 'total')]; } var c = [col('Sales', 'int'), col('Before VAT', 'money'), col('VAT', 'money', { strong: true }), col('With VAT', 'money')];
+    return { figures: [fig('VAT', sum(V.paid, 'tax'), 'money', P && sum(P.paid, 'tax')), fig('Before VAT', sum(V.paid, 'net'), 'money', P && sum(P.paid, 'net')), fig('With VAT', V.total, 'money', P && P.total)], say: [], charts: [], tables: [{ name: 'By month', cols: [col('Month')].concat(c), rows: by(V.paid, function (r) { return r.day.slice(0, 7); }).sort(function (a, b) { return a.k < b.k ? -1 : 1; }).map(function (g) { return row(MONTHS[g.k.slice(5) - 1] + ' ' + g.k.slice(0, 4), g.list); }), total: row('Total', V.paid) }, { name: 'By category', cols: [col('Category')].concat(c), rows: cats(V).map(function (g) { return row(g.k, g.list); }), total: row('Total', V.paid) }], notes: ['Counted from invoices marked as paid, by invoice date. Use it to check the tax return, not in place of it.'] };
+  });
+
+  report('giveaway', 'Money', 'Discounts and free entry', 'What did we give away, why, and who approved it?', 'bookings', function (V, P, short) {
+    var D = discounts(V), dv = sum(D, 'value'), fv = sum(V.free, 'value'), PD = P ? discounts(P) : null;
+    function table(name, first, key) { var g = by(V.free, key).sort(desc(function (x) { return sum(x.list, 'value'); })); return { name: name, cols: [col(first), col('Bookings', 'int'), col('Guests', 'int'), col('Value (SAR)', 'money')], rows: g.map(function (x) { return [x.k, x.list.length, sum(x.list, 'guests'), sum(x.list, 'value')]; }), total: ['Total', V.free.length, sum(V.free, 'guests'), fv] }; }
+    var off = by(D, function (d) { return d.off; }).sort(desc(function (x) { return sum(x.list, 'value'); })), who = by(D, function (d) { return d.r.whoShort; }).sort(desc(function (x) { return sum(x.list, 'value'); }));
+    var t = [table('Free entry by reason', 'Reason', function (f) { return f.reason; }), table('Free entry by who approved it', 'Approved by', function (f) { return f.by; }), { name: 'Discounts', cols: [col('Discount'), col('Bookings', 'int'), col('Given away (SAR)', 'money')], rows: off.map(function (x) { return [x.k + '%', x.list.length, sum(x.list, 'value')]; }), total: ['Total', D.length, dv] }]; if (!short) t.push({ name: 'Discounts by who gave them', cols: [col('Staff'), col('Bookings', 'int'), col('Given away (SAR)', 'money')], rows: who.map(function (x) { return [x.k, x.list.length, sum(x.list, 'value')]; }), total: ['Total', D.length, dv] });
+    return { figures: [fig('Given away', dv + fv, 'money', P && sum(PD, 'value') + sum(P.free, 'value'), -1), fig('Free entry', fv, 'money', P && sum(P.free, 'value'), -1), fig('Discounts', dv, 'money', P && sum(PD, 'value'), -1), fig('Guests with free entry', sum(V.free, 'guests'), 'int', P && sum(P.free, 'guests'), 0)], say: [], charts: [], tables: t.filter(function (x) { return x.rows.length; }), notes: ['The value is the price the guest would have paid, with VAT.'] };
+  });
+
+  report('unpaid', 'Money', 'Not marked as paid', 'Which invoices are still open, and for how long?', '', function (V, P, short) {
+    var inv = by(V.open, function (r) { return r.invoice; }).map(function (g) { var r = g.list[0]; return { r: r, n: g.list.length, total: sum(g.list, 'total'), age: between(r.day, V.today) }; }).sort(desc(function (x) { return x.total; })), ages = [['Up to 7 days', 0, 7], ['8 to 30 days', 8, 30], ['More than 30 days', 31, 1e9]];
+    var t = [{ name: 'By age', cols: [col('Open for'), col('Invoices', 'int'), col('Amount (SAR)', 'money')], rows: ages.map(function (a) { var l = inv.filter(function (x) { return x.age >= a[1] && x.age <= a[2]; }); return [a[0], l.length, sum(l, 'total')]; }), total: ['Total', inv.length, sum(inv, 'total')] }];
+    t.push({ name: short && inv.length > 10 ? 'The 10 largest' : 'Open invoices', link: function (r) { return { q: String(r[0]), status: 'open' }; }, cols: [col('Invoice', 'num'), col('Date'), col('Days open', 'int'), col('Item'), col('Staff'), col('Amount (SAR)', 'money')], rows: inv.slice(0, short ? 10 : 1e9).map(function (x) { return [+x.r.invoice, nice(x.r.day), x.age, x.r.what + (x.n > 1 ? ' and ' + (x.n - 1) + ' more' : ''), x.r.whoShort, x.total]; }) });
+    return { figures: [fig('Not marked as paid', sum(inv, 'total'), 'money'), fig('Open invoices', inv.length, 'int'), fig('Open for more than 30 days', sum(inv.filter(function (x) { return x.age > 30; }), 'total'), 'money')], say: [], charts: [], tables: inv.length ? t : [], notes: ['Counter sales stay open in the booking system until staff mark them as paid, so some of these may already be paid.', 'Only invoices from the dates above. Choose a longer period to see older ones.'] };
+  });
+
+  report('staff', 'Money', 'Sales by staff', 'Who recorded the sales?', '', function (V) {
+    var g = by(V.lines, function (r) { return r.whoShort; }).map(function (x) { var p = x.list.filter(function (r) { return r.paid; }), t = sum(p, 'total'), o = x.list.filter(function (r) { return !r.paid; }); return [x.k, p.length, t, div(t, V.total), p.length ? Math.round(t / p.length) : 0, o.length, sum(o, 'total'), x.list.filter(function (r) { return !r.cat; }).length]; }).sort(desc(function (r) { return r[2]; }));
+    return { figures: [], say: [], charts: [], tables: [{ name: 'Staff', bar: 2, cols: [col('Staff'), col('Sales', 'int'), col('Paid (SAR)', 'money'), col('Share', 'share'), col('Average sale', 'money'), col('Not marked as paid', 'int'), col('Amount open', 'money'), col('Need a category', 'int')], rows: g, total: ['Total', V.paid.length, V.total, V.total ? 1 : 0, V.paid.length ? Math.round(V.total / V.paid.length) : 0, V.open.length, sum(V.open, 'total'), V.lines.filter(function (r) { return !r.cat; }).length] }], notes: ['A booking is counted for the person who approved it, also when the guest booked online.'] };
+  });
+
+  report('visitors', 'Guests and stays', 'Visitors', 'How many guests came, and who are they?', 'bookings', function (V, P, short) {
+    var past = V.visits.filter(function (b) { return b.day < V.today; }), days = by(V.visits, function (b) { return b.day; }).sort(function (a, b) { return a.k < b.k ? -1 : 1; }), best = top(days, function (d) { return sum(d.list, 'guests'); }), kinds = by(V.visits, function (b) { return KIND[b.kind]; }).sort(desc(function (g) { return sum(g.list, 'guests'); }));
+    var t = [L.whoCame(V, P), { name: 'By type of booking', cols: [col('Type'), col('Bookings', 'int'), col('Guests', 'int'), col('Guests per booking', 'dec')], rows: kinds.map(function (g) { return [g.k, g.list.length, sum(g.list, 'guests'), div(sum(g.list, 'guests'), g.list.length)]; }), total: ['Total', V.visits.length, V.guestTotal, div(V.guestTotal, V.visits.length)] }];
+    if (!short) t.push({ name: 'By day', cols: [col('Day'), col('Bookings', 'int'), col('Guests', 'int'), col('Marked as arrived', 'int')], rows: days.map(function (d) { return [dayName(d.k), d.list.length, sum(d.list, 'guests'), sum(d.list, function (b) { return b.came ? b.guests : 0; })]; }), total: ['Total', V.visits.length, V.guestTotal, sum(V.visits, function (b) { return b.came ? b.guests : 0; })] });
+    return { figures: [fig('Guests', V.guestTotal, 'int', P && P.guestTotal), fig('Average an open day', days.length ? V.guestTotal / days.length : null, 'dec'), fig('Guests per booking', div(V.guestTotal, V.visits.length), 'dec', P && div(P.guestTotal, P.visits.length), 0), fig('Marked as arrived', div(past.filter(function (b) { return b.came; }).length, past.length), 'share')], say: best ? ['The busiest day was ' + dayName(best.k) + ', with ' + sum(best.list, 'guests') + ' guests.'] : [], charts: [overTime(V, P, function (X) { return X.visits; }, function (b) { return b.day; }, function (b) { return b.guests; }, long(V) ? 'Guests by month' : 'Guests by day', 'int')], tables: t, notes: ['Guests are counted on the day they visit or arrive, for bookings that are paid. Members who come without a booking are not in the booking system.'] };
+  });
+
+  report('busy', 'Guests and stays', 'Busy days and hours', 'When do we need more staff?', 'bookings', function (V) {
+    var w = weekdays(V), most = top(w, function (d) { return d.guests; }), least = w.length ? w.reduce(function (a, b) { return b.guests < a.guests ? b : a; }) : null, counter = V.counter, hours = [], seen = {}, h; counter.forEach(function (r) { seen[+String(r.date).slice(11, 13)] = 1; }); var all = Object.keys(seen).map(Number); if (all.length) for (h = Math.min.apply(null, all); h <= Math.max.apply(null, all); h++) hours.push(h);
+    var grid = w.map(function (d) { return hours.map(function (x) { return counter.filter(function (r) { return DAYS[wd(r.day)] === d.name && +String(r.date).slice(11, 13) === x; }).length / d.days; }); }), peak = null; grid.forEach(function (g, i) { g.forEach(function (n, j) { if (!peak || n > peak[0]) peak = [n, w[i].name, hours[j]]; }); });
+    return { figures: [], say: [most && w.length > 1 && most.guests ? most.name + ' is the busiest day and ' + least.name + ' is the quietest.' : '', peak && peak[0] ? 'The counter sells the most on ' + peak[1] + ' from ' + peak[2] + ':00 to ' + (peak[2] + 1) + ':00.' : ''].filter(Boolean), charts: [L.weekChart(V)].concat(hours.length ? [{ type: 'heat', name: 'Counter sales on an average day, by hour', rows: w.map(function (d) { return d.name; }), cols: hours.map(function (x) { return x + ':00'; }), v: grid }] : []), tables: [{ name: 'An average day', cols: [col('Day'), col('Open days counted', 'int'), col('Guests', 'dec'), col('Counter sales', 'dec'), col('Counter (SAR)', 'money')], rows: w.map(function (d) { return [d.name, d.days, d.guests, d.sales, d.money]; }) }], notes: ['A day counts as open when a guest came or the counter sold something.'] };
+  });
+
+  report('requests', 'Guests and stays', 'Booking requests', 'What happens to the requests we receive?', 'bookings', function (V, P) {
+    var A = V.asked, good = function (l) { return l.filter(function (b) { return b.good; }).length; }, S = [['Paid or visited', [5, 7]], ['Approved, pays on arrival', [2]], ['Waiting for the payment', [6]], ['Waiting for our answer', [0, 1]], ['Cancelled', [3]], ['Rejected', [4]]], ahead = A.filter(function (b) { return b.day >= b.asked; }), wait = A.filter(function (b) { return b.state < 2; }), kinds = by(A, function (b) { return KIND[b.kind]; }).sort(desc(function (g) { return g.list.length; }));
+    return { figures: [fig('Requests', A.length, 'int', P && P.asked.length), fig('Became a paid booking', div(good(A), A.length), 'share', P && div(good(P.asked), P.asked.length)), fig('Waiting for our answer', wait.length, 'int', null, -1), fig('Booked ahead, days', ahead.length ? sum(ahead, function (b) { return between(b.asked, b.day); }) / ahead.length : null, 'dec', null, 0)], say: [], charts: [], tables: [{ name: 'What happened', bar: 1, cols: [col('Now'), col('Requests', 'int'), col('Share', 'share'), col('Value (SAR)', 'money')], rows: S.map(function (s) { var l = A.filter(function (b) { return s[1].indexOf(b.state) >= 0; }); return [s[0], l.length, div(l.length, A.length), sum(l, 'price')]; }), total: ['Total', A.length, A.length ? 1 : 0, sum(A, 'price')] }, { name: 'Requests by type', cols: [col('Type'), col('Requests', 'int'), col('Became paid', 'share'), col('Cancelled', 'int'), col('Rejected', 'int')], rows: kinds.map(function (g) { return [g.k, g.list.length, div(good(g.list), g.list.length), g.list.filter(function (b) { return b.state === 3; }).length, g.list.filter(function (b) { return b.state === 4; }).length]; }), total: ['Total', A.length, div(good(A), A.length), A.filter(function (b) { return b.state === 3; }).length, A.filter(function (b) { return b.state === 4; }).length] }], notes: ['Counted on the day the guest sent the request. The value is the booking price with VAT.'] };
+  });
+
+  report('stays', 'Guests and stays', 'Stays', 'How full are the chalets and glamping?', 'bookings', function (V, P, short) {
+    var N = V.nights, stays = by(N, function (n) { return n.b.id; }), kinds = by(N, function (n) { return n.kind; }).sort(desc(function (g) { return g.list.length; })), w = [1, 2, 3, 4, 5, 6, 0].map(function (i) { return [DAYS[i], N.filter(function (n) { return wd(n.day) === i; })]; }), val = sum(N, 'value'), lim = ['chalet', 'glamp'].filter(function (k) { return places(V, k); });
+    function row(name, l, k) { var p = k && places(V, k) * V.days, v = sum(l, 'value'); return [name, by(l, function (n) { return n.b.id; }).length, l.length, p || null, p ? l.length / p : null, Math.round(v), l.length ? Math.round(v / l.length) : null]; }
+    var t = [{ name: 'By type', cols: [col('Type'), col('Stays', 'int'), col('Nights sold', 'int'), col('Nights available', 'int'), col('Occupancy', 'share'), col('Value (SAR)', 'money'), col('Average a night', 'money')], rows: kinds.map(function (g) { return row(KIND[g.k], g.list, g.k); }), total: (function () { var r = row('Total', N); r[3] = sum(lim, function (k) { return places(V, k) * V.days; }) || null; r[4] = full(V); return r; })() }]; if (!short) t.push({ name: 'By night of the week', cols: [col('Night'), col('Nights sold', 'int'), col('Share', 'share')], rows: w.map(function (x) { return [x[0], x[1].length, div(x[1].length, N.length)]; }), total: ['Total', N.length, N.length ? 1 : 0] });
+    return { figures: [fig('Nights sold', N.length, 'int', P && P.nights.length), fig('Occupancy', full(V), 'share', P && full(P)), fig('Average a night', N.length ? Math.round(val / N.length) : null, 'money', P && P.nights.length ? Math.round(sum(P.nights, 'value') / P.nights.length) : null), fig('Nights per stay', stays.length ? sum(stays, function (s) { return s.list[0].b.nights; }) / stays.length : null, 'dec', null, 0)], say: [], charts: [overTime(V, P, function (X) { return X.nights; }, function (n) { return n.day; }, function () { return 1; }, long(V) ? 'Nights sold by month' : 'Places taken each night', 'int')], tables: N.length ? t : [], notes: [lim.length ? 'Available nights come from the daily limits in the booking system: ' + lim.map(function (k) { return places(V, k) + (k === 'chalet' ? ' chalets' : ' glamping'); }).join(' and ') + '.' : 'Occupancy needs the daily limits for chalets and glamping in the booking system\'s settings.', 'Villas are counted with the chalets. The average is the booking price with VAT.'] };
+  });
+
+  report('members', 'Members', 'Memberships', 'Who are our members, and who renews soon?', 'members', function (V, P, short) {
+    var now = V.activeOn(V.to), soonTo = add(V.today, 60), soon = V.members.filter(function (m) { return m.on && m.end >= V.today && m.end <= soonTo; }).sort(function (a, b) { return a.end < b.end ? -1 : 1; }), late = V.members.filter(function (m) { return m.on && m.end < V.today; }), sales = function (X) { return sum(X.paid.filter(function (r) { return r.isMember; }), 'total'); };
+    var plans = by(now.concat(V.newMembers), function (m) { return m.plan; }).map(function (g) { var a = now.filter(function (m) { return m.plan === g.k; }); return [g.k, a.length, sum(a, 'people'), V.newMembers.filter(function (m) { return m.plan === g.k; }).length]; }).sort(desc(function (r) { return r[1]; }));
+    var t = [{ name: 'By plan', bar: 1, cols: [col('Plan'), col('Active', 'int'), col('People', 'int'), col('New in this period', 'int')], rows: plans, total: ['Total', now.length, sum(now, 'people'), V.newMembers.length] }]; if (soon.length) t.push({ name: short && soon.length > 10 ? 'The next 10 renewals' : 'Ending in the next 60 days', cols: [col('Membership', 'num'), col('Plan'), col('Started'), col('Ends'), col('Days left', 'int')], rows: soon.slice(0, short ? 10 : 1e9).map(function (m) { return [m.id, m.plan, nice(m.start), nice(m.end), between(V.today, m.end)]; }) });
+    if (!short) t.push({ name: 'Membership expiry (calculated in WordPress)', cols: [col('Membership', 'num'), col('Plan'), col('Started'), col('Calculated expiry')], rows: V.members.filter(function(m){return m.on;}).map(function(m){return [m.id,m.plan,nice(m.start),m.end ? nice(m.end) : 'Unavailable'];}) });
+    return { figures: [fig('Active memberships', now.length, 'int', P && P.activeOn(P.to).length), fig('New in this period', V.newMembers.length, 'int', P && P.newMembers.length), fig('Membership sales', sales(V), 'money', P && sales(P)), fig('Ending in the next 60 days', soon.length, 'int', null, 0)], say: late.length ? [late.length + (late.length === 1 ? ' membership is' : ' memberships are') + ' past the end date but still active in the booking system.'] : [], charts: [], tables: t, notes: ['Expiry is calculated in WordPress using the service card rule. Complete membership and renewal history is unavailable; this report covers records exposed by the current active/pending lists.'] };
+  });
+
+  report('sources', 'Members', 'How people find us', 'Where do guests and members hear about Shades?', 'bookings', function (V) {
+    var same = function (s) { return s.toLowerCase().replace(/\s+/g, ' ').trim(); }, A = V.asked.filter(function (b) { return b.refer; }), g = by(A, function (b) { return same(b.refer); }).sort(desc(function (x) { return x.list.length; })), M = V.newMembers.filter(function (m) { return m.heard; }), h = by(M, function (m) { return same(m.heard); }).sort(desc(function (x) { return x.list.length; })), t = [];
+    if (g.length) t.push({ name: 'Referred bookings', bar: 1, cols: [col('What the guest wrote'), col('Requests', 'int'), col('Paid bookings', 'int'), col('Guests', 'int'), col('Paid value (SAR)', 'money')], rows: g.map(function (x) { var p = x.list.filter(function (b) { return b.good; }); return [x.list[0].refer, x.list.length, p.length, sum(p, 'guests'), sum(p, 'price')]; }), total: ['Total', A.length, A.filter(function (b) { return b.good; }).length, sum(A.filter(function (b) { return b.good; }), 'guests'), sum(A.filter(function (b) { return b.good; }), 'price')] });
+    if (h.length) t.push({ name: 'New members', bar: 1, cols: [col('Heard about us from'), col('Memberships', 'int'), col('Share', 'share')], rows: h.map(function (x) { return [x.list[0].heard, x.list.length, div(x.list.length, M.length)]; }), total: ['Total', M.length, 1] });
+    return { figures: [], say: V.asked.length ? [A.length + ' of ' + V.asked.length + ' booking requests say who referred the guest.'] : [], charts: [], tables: t, notes: ['Guests type this themselves, so the same place can appear under two names.'] };
+  });
+
+  L.get = function (id) { return R.filter(function (r) { return r.id === id; })[0]; };
+})();
+</script><script>/* Management pages for Shades Beach: Statistics, Reports, Transactions, Categories. Reads data.php; nothing here changes a sale.
+   What each report counts is in reports.js; this file is the page, the charts, Excel and paper. */
+(function () {
+  'use strict';
+  var root = document.getElementById('app'), SAMPLE = window.SHADES_SAMPLE || null, DEMO = !!(SAMPLE || root.dataset.sample), L = window.SHADES_LIB, S = { tab: 'statistics', report: '', cmp: 'before', preset: 'month', from: '', to: '', cat: '', pay: '', staff: '', status: '', q: '', only: '', sort: 'date', dir: -1, show: 100 };
+  var D = { rows: [], was: [], V: null, P: null, cmp: null, cats: [], rules: [], canEdit: false, user: '', today: '', loaded: '', allRows: {} }, busy = 0, failed = '';
+
+  /* ---------- small helpers ---------- */
+  function h(tag, at) {
+    var e = document.createElement(tag), k, i;
+    for (k in at || {}) { var v = at[k]; if (v === null || v === undefined || v === false) continue; if (k === 'on') for (i in v) e.addEventListener(i, v[i]); else if (k === 'text') e.textContent = v; else if (k === 'cls') e.className = v; else if (k === 'value') e.value = v; else e.setAttribute(k, v === true ? '' : v); }
+    for (i = 2; i < arguments.length; i++) (function add(c) { if (c === null || c === undefined || c === false) return; if (Array.isArray(c)) return c.forEach(add); e.appendChild(c.nodeType ? c : document.createTextNode(c)); })(arguments[i]);
+    if (tag === 'select' && at && at.value !== undefined) e.value = at.value;
+    return e;
+  }
+  function svg(tag, at) { var e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (var k in at) if (k === 'text') e.textContent = at[k]; else e.setAttribute(k, at[k]); for (var i = 2; i < arguments.length; i++) if (arguments[i]) e.appendChild(arguments[i]); return e; }
+  var M = 'January February March April May June July August September October November December'.split(' '), W = 'Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.split(' ');
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function day(d, n) { var t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + (n || 0)); return t.toISOString().slice(0, 10); }
+  function nice(d, y) { return +d.slice(8, 10) + ' ' + M[d.slice(5, 7) - 1].slice(0, 3) + (y === false ? '' : ' ' + d.slice(0, 4)); }
+  function span(a, b) { if (a === b) return nice(a); return (a.slice(0, 4) === b.slice(0, 4) ? (a.slice(0, 7) === b.slice(0, 7) ? String(+a.slice(8)) : nice(a, false)) : nice(a)) + ' to ' + nice(b); }
+  function money(c) { var s = (Math.abs(c) / 100).toFixed(2).split('.'); return (c < 0 ? '-' : '') + s[0].replace(/\B(?=(\d{3})+$)/g, ',') + '.' + s[1]; }
+  function whole(c) { return String(Math.round(c / 100)).replace(/\B(?=(\d{3})+$)/g, ','); }
+  function num(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, ','); }
+  function many(n, one, more) { return num(n) + ' ' + (n === 1 ? one : more); }
+  function sum(a, k) { return a.reduce(function (t, r) { return t + r[k]; }, 0); }
+  function icon(p) { var s = svg('svg', { viewBox: '0 0 24 24', 'class': 'ic', 'aria-hidden': 'true' }); s.appendChild(svg('path', { d: p })); return s; }
+  var I = { down: 'M12 4v11m0 0 4-4m-4 4-4-4M5 20h14', print: 'M7 9V4h10v5M7 17H4v-7h16v7h-3M7 14h10v6H7z', back: 'M15 5l-7 7 7 7', close: 'M6 6l12 12M18 6 6 18', next: 'M9 5l7 7-7 7', plus: 'M12 5v14M5 12h14' };
+
+  /* ---------- categories: what is this sale? ---------- */
+  /* capitals, accents, Arabic letter forms, digits and punctuation never make two different names of the same thing */
+  function norm(s) {
+    return String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ًͯ-ٟـٰ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+      .replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 1632; }).replace(/[^a-z0-9ء-ي]+/g, ' ').trim();
+  }
+  function wordList(c) { return (c.words || '').split(/[,،\n]/).map(norm).filter(Boolean); }
+  /* a word matches the start of a word that was typed (burger, burgers); a short word must match in full, so "tea" is not "team" */
+  function has(text, w) {
+    var t = ' ' + text + ' ', at = -1; if (w.length < 4) return t.indexOf(' ' + w + ' ') >= 0 || t.indexOf(' ' + w + 's ') >= 0 || t.indexOf(' ال' + w + ' ') >= 0;
+    return (at = t.indexOf(' ' + w)) >= 0 || t.indexOf(' ال' + w) >= 0;
+  }
+  var KINDS = [['day', /beach|visit|day|night|access/i], ['hotel', /hotel|room|single|double|triple/i], ['chalet', /chalet|villa/i], ['glamp', /glamp/i]];
+  function kindOf(type) { if (/^\s*(double|single)[ -]?bedroom/i.test(type)) return 'chalet'; for (var i = 1; i < KINDS.length; i++) if (KINDS[i][1].test(type)) return KINDS[i][0]; return KINDS[0][1].test(type) ? 'day' : ''; }
+
+  /* names that say nothing: each of these sales is looked at on its own, never all of them at once */
+  var VAGUE = /^(others?|misc|miscellaneous|various|items?|sales?|custom|custom sale|no description|no name|extra|اخري|اخر|متنوع|متفرقات|[\d ]*)$/;
+
+  function read(raw) {
+    var F = raw.fields, perInvoice = {}, rows = raw.lines.map(function (l) { var o = {}; F.forEach(function (f, i) { o[f] = l[i]; }); /* older servers send numbers as text */ ['id', 'invoice', 'booking', 'membership'].forEach(function (f) { o[f] = o[f] === null ? null : +o[f]; }); perInvoice[o.invoice] = (perInvoice[o.invoice] || 0) + 1; return o; });
+    rows.forEach(function (r) {
+      var custom = /^\s*custom sale\s*$/i.test(r.name || ''), units = Math.max(1, +r.units || 1), alone = perInvoice[r.invoice] === 1;
+      r.stock = !!+r.item; r.units = units;
+      /* an item from the list is stored with the price of one; everything else is stored with the price of the whole line */
+      var times = r.stock ? units : 1; r.net = Math.round((+r.price || 0) * 100) * times; r.tax = Math.round((+r.vat || 0) * times * 100); r.total = r.net + r.tax;
+      r.short = r.stock && units > 1; r.paid = +r.state === 1; r.day = String(r.date).slice(0, 10);
+      r.isBooking = /^\s*booking\b/i.test(r.name || '') || (alone && !!r.booking && !custom && !r.stock); r.isMember = !r.isBooking && (/^\s*membership\b/i.test(r.name || '') || (alone && !!r.membership && !custom && !r.stock));
+      var off = /\((\d+(?:\.\d+)?)\s*%\s*discount\)/i.exec(r.name || ''); r.off = off ? +off[1] : 0;
+      r.what = r.isBooking ? (r.type ? stay(r.type) : 'Booking') + (r.booking ? ', booking ' + r.booking : '') : r.isMember ? 'Membership' + (r.membership ? ' ' + r.membership : '') : custom ? String(r.note || '').trim() || 'No description' : String(r.name || '').trim() || 'No name';
+      r.extra = off ? off[1] + '% discount' : r.stock && r.note && norm(r.note) !== norm(r.name) ? String(r.note).trim() : '';
+      r.key = r.isBooking ? 'booking ' + norm(String(r.type || '').replace(/\(.*\)/, '')) : r.isMember ? 'membership' : norm(r.what) || 'no name';
+      r.label = r.isBooking ? 'Booking: ' + (r.type || 'unknown type') : r.isMember ? 'Membership' : r.what;
+      r.vague = !r.isBooking && !r.isMember && VAGUE.test(norm(r.what)); r.payLabel = pay(r.pay); r.who = String(r.staff || '').trim(); r.whoShort = r.who ? r.who.split('@')[0] : 'Not recorded';
+    });
+    return rows;
+  }
+  function stay(type) { var m = /^(\w+)\s*\((\d+)\)$/.exec(type); if (m) return (m[1] === 'Glamp' ? 'Glamping' : m[1]) + ', ' + many(+m[2], 'night', 'nights'); return /^beach/i.test(type) ? type.replace(/^beach/i, 'Beach visit') : type; }
+  function pay(p) { var t = norm(p); return t === 'cash' ? 'Cash' : t === 'card' ? 'Card' : /^online/.test(t) ? 'Online' : t === 'cash card' ? 'Cash or card' : !t ? 'Unavailable from service' : t === 'pending' ? 'Not chosen yet' : String(p).trim(); }
+  function sortOut() {
+    var rule = {}, kinds = {}, ids = {}, words = D.cats.map(function (c) { if (c.kind) kinds[c.kind] = c.id; ids[c.id] = c; return [c.id, wordList(c)]; });
+    D.rules.forEach(function (r) { if (ids[r.category]) rule[r.key] = r.category; }); D.byId = ids;
+    D.rows.concat(D.was).forEach(function (r) {
+      r.one = 's:' + r.invoice + ':' + r.key; r.all = 'n:' + r.key; r.one = r.one.slice(0, 190); r.all = r.all.slice(0, 190);
+      var id = rule[r.one], how = 'this sale'; if (!id && !r.vague) { id = rule[r.all]; how = 'name'; }
+      if (!id && r.isBooking) { id = kinds[kindOf(r.type || '')]; how = 'booking'; } if (!id && r.isMember) { id = kinds.member; how = 'booking'; }
+      if (!id && !r.isBooking && !r.isMember) { var t = norm(r.what + ' ' + (r.extra || '')); for (var i = 0; i < words.length && !id; i++) for (var j = 0; j < words[i][1].length; j++) if (has(t, words[i][1][j])) { id = words[i][0]; how = 'word'; break; } }
+      r.cat = id || 0; r.how = id ? how : ''; r.catName = id ? ids[id].name : 'Needs a category';
+    });
+    D.V = L.view(D.raw, D.rows, D.today, kindOf); D.P = D.rawWas ? L.view(D.rawWas, D.was, D.today, kindOf) : null; if (D.P && !D.P.lines.length && !D.P.visits.length) D.P = null;
+  }
+
+  /* ---------- data in and out ---------- */
+  function ask(method, body, when) {
+    when = when || [S.from, S.to]; if (SAMPLE) return new Promise(function (ok) { setTimeout(function () { ok(SAMPLE.ask(method, body, { from: when[0], to: when[1] })); }, 0); });
+    if (method !== 'GET') return Promise.reject(new Error('This staging reports page is read-only.')); var o = { credentials: 'same-origin', method: method, headers: { 'X-Shades-Reports': '1' } }; if (body) { o.body = JSON.stringify(body); o.headers['Content-Type'] = 'application/json'; }
+    return fetch(window.SHADES_REPORTS_URL + '&from=' + encodeURIComponent(when[0]) + '&to=' + encodeURIComponent(when[1]), o).then(function (r) {
+      return r.text().then(function (t) { var j; try { j = JSON.parse(t); } catch (e) { throw new Error('The booking system did not answer properly. Please try again.'); } if (r.status === 401) { throw new Error('Sign in to staging again from the WordPress reports settings.'); } if (!r.ok || j.error) throw new Error(j.error || 'Something went wrong. Please try again.'); return j; });
+    }, function () { throw new Error('No connection. Please check the internet and try again.'); });
+  }
+  var turn = 0;
+  function load() {
+    var my = ++turn, other = compared(); busy = 1; failed = ''; draw();
+    return Promise.all([ask('GET'), other ? ask('GET', null, other) : null]).then(function (a) {
+      if (my !== turn) return; var j = a[0], t = j.now.slice(0, 10), moved = t !== D.today; D.today = t;
+      if (moved && S.preset !== 'own') { var p = dates(S.preset); if (p[0] !== S.from || p[1] !== S.to) { S.from = p[0]; S.to = p[1]; load(); return; } }
+      Object.keys(j.unavailableReports || {}).forEach(function(id){var r=L.get(id);if(r)r.make=function(){return {figures:[],tables:[],charts:[],notes:[j.unavailableReports[id]]};};}); document.getElementById('source-limitations').textContent = (j.warnings || []).join(' '); D.raw = j; D.rawWas = a[1]; D.cmp = other; D.rows = read(j); D.was = a[1] ? read(a[1]) : []; D.cats = j.categories; D.rules = j.rules; D.canEdit = j.canEdit; D.user = j.user; D.loaded = S.from + S.to; sortOut(); busy = 0; draw();
+    }, function (e) { if (my !== turn) return; busy = 0; failed = e.message; draw(); });
+  }
+  function save(body, done) { return ask('POST', body).then(function (j) { D.cats = j.categories; D.rules = j.rules; sortOut(); draw(); say(done); return true; }, function (e) { say(e.message, true); return false; }); }
+  var tm; function say(t, bad) { var e = document.querySelector('.toast') || document.body.appendChild(h('div', { cls: 'toast', role: 'status', popover: 'manual' })); e.textContent = t; if (e.showPopover) { try { e.hidePopover(); } catch (x) { } e.showPopover(); /* above an open window */ } e.classList.toggle('is-bad', !!bad); e.classList.add('is-on'); clearTimeout(tm); tm = setTimeout(function () { e.classList.remove('is-on'); }, bad ? 6000 : 3200); }
+
+  /* ---------- dates ---------- */
+  var P = [['today', 'Today'], ['yesterday', 'Yesterday'], ['week', 'Last 7 days'], ['month', 'This month'], ['last', 'Last month'], ['year', 'This year'], ['own', 'Choose dates']];
+  function dates(p) {
+    var t = D.today, y = t.slice(0, 4), m = t.slice(0, 7) + '-01';
+    if (p === 'today') return [t, t]; if (p === 'yesterday') return [day(t, -1), day(t, -1)]; if (p === 'week') return [day(t, -6), t]; if (p === 'month') return [m, t]; if (p === 'year') return [y + '-01-01', t];
+    if (p === 'last') { var e = day(m, -1); return [e.slice(0, 7) + '-01', e]; } return [S.from, S.to];
+  }
+  /* what to compare with: the dates before, or the same dates a year earlier */
+  function compared() {
+    var f = S.from, t = S.to; if (S.cmp === 'none') return null; if (S.cmp === 'year' || S.preset === 'year') return [L.months(f, -12), L.months(t, -12)];
+    if (S.preset === 'month') return [L.months(f, -1), L.months(t, -1)]; if (S.preset === 'last') return [L.months(f, -1), day(f, -1)]; var n = L.between(f, t) + 1; return [day(f, -n), day(f, -1)];
+  }
+  function setPreset(p) { S.preset = p; if (p !== 'own') { var d = dates(p); S.from = d[0]; S.to = d[1]; S.show = 100; keep(); load(); } else { keep(); draw(); } }
+  /* the page address keeps what is open, so Back and a refresh work */
+  function keep(push) { var o = []; ['tab', 'report', 'preset', 'cmp', 'cat', 'pay', 'staff', 'status', 'q', 'only'].forEach(function (k) { if (S[k] && !(k === 'cmp' && S.cmp === 'before')) o.push(k + '=' + encodeURIComponent(S[k])); }); if (S.preset === 'own') o.push('from=' + S.from, 'to=' + S.to); try { history[push ? 'pushState' : 'replaceState'](null, '', '#' + o.join('&')); } catch (e) { } }
+  function recall() { var o = {}; location.hash.slice(1).split('&').forEach(function (p) { var i = p.indexOf('='); if (i > 0) try { o[p.slice(0, i)] = decodeURIComponent(p.slice(i + 1)); } catch (e) { } }); ['cat', 'pay', 'staff', 'status', 'q', 'only'].forEach(function (k) { S[k] = o[k] || ''; }); S.tab = /^(reports|transactions|categories)$/.test(o.tab) ? o.tab : 'statistics'; S.report = S.tab === 'reports' && L.get(o.report) ? o.report : ''; S.cmp = /^(year|none)$/.test(o.cmp) ? o.cmp : 'before'; S.preset = P.some(function (p) { return p[0] === o.preset; }) ? o.preset : 'month'; var ok = /^\d{4}-\d\d-\d\d$/; if (S.preset === 'own' && ok.test(o.from) && ok.test(o.to)) { S.from = o.from; S.to = o.to; } else { if (S.preset === 'own') S.preset = 'month'; var d = dates(S.preset); S.from = d[0]; S.to = d[1]; } }
+  function go(tab, f) { S.tab = tab; S.report = tab === 'reports' && f && f.report || ''; ['cat', 'pay', 'staff', 'status', 'q', 'only'].forEach(function (k) { S[k] = (f || {})[k] || ''; }); S.show = 100; keep(true); draw(); scrollTo(0, 0); }
+
+  /* ---------- page frame ---------- */
+  var focusKey = null;
+  function draw() {
+    var a = document.activeElement; focusKey = a && a.getAttribute ? a.getAttribute('data-k') : null; var pos = focusKey && 'selectionStart' in a && a.type !== 'date' && a.type !== 'checkbox' ? a.selectionStart : null;
+    var tabs = [['statistics', 'Statistics'], ['reports', 'Reports'], ['transactions', 'Transactions'], ['categories', 'Categories']], left = D.rows.filter(function (r) { return !r.cat; }).length;
+    root.replaceChildren(
+      DEMO ? h('p', { cls: 'sample' }, h('b', { text: 'Sample data.' }), ' These sales are invented to show how the reports work.') : '',
+      h('header', { cls: 'top' }, h('a', { cls: 'logo', href: DEMO ? null : root.dataset.back }, h('img', { src: root.dataset.logo, alt: 'Shades Beach', width: 118, height: 36 })),
+        h('nav', { 'aria-label': 'Reports' }, tabs.map(function (t) { return h('button', { type: 'button', 'data-k': 'tab-' + t[0], 'aria-current': S.tab === t[0] ? 'page' : null, on: { click: function () { go(t[0]); } } }, t[1], t[0] === 'categories' && left ? h('span', { cls: 'dot', text: num(left), title: many(left, 'sale needs', 'sales need') + ' a category' }) : ''); })),
+        DEMO ? '' : h('div', { cls: 'me' }, h('span', { text: D.user }), h('a', { href: root.dataset.back, text: 'Staff dashboard' }))),
+      h('main', { cls: busy ? 'is-busy' : '', 'aria-busy': busy ? 'true' : null }, period(), failed ? h('div', { cls: 'stop', role: 'alert' }, h('p', { text: failed }), h('button', { cls: 'btn', type: 'button', text: 'Try again', on: { click: load } })) : !D.loaded ? h('p', { cls: 'wait', text: 'Loading the sales…' }) : S.tab === 'statistics' ? statistics() : S.tab === 'reports' ? reports() : S.tab === 'transactions' ? transactions() : categories()));
+    if (focusKey) { var f = root.querySelector('[data-k="' + focusKey + '"]'); if (f) { f.focus({ preventScroll: true }); if (pos !== null && f.setSelectionRange) try { f.setSelectionRange(pos, pos); } catch (e) { } } }
+    document.title = heading() + ' | Sales reports | Shades Beach';
+    charts();
+  }
+  function heading() { return S.tab === 'reports' && S.report ? L.get(S.report).name : { statistics: 'Statistics', reports: 'Reports', transactions: 'Transactions', categories: 'Categories' }[S.tab]; }
+  function period() {
+    charting = [];
+    var own = S.preset === 'own', f = S.from, t = S.to;
+    function use() { var a = root.querySelector('[data-k=from]').value, b = root.querySelector('[data-k=to]').value; if (!a || !b) return; if (b < a) { say('The end date is before the start date.', true); return; } if ((Date.parse(b) - Date.parse(a)) / 864e5 > 366) { say('Please choose one year or less at a time.', true); return; } if (a === S.from && b === S.to) return; S.from = a; S.to = b; S.show = 100; keep(); load(); }
+    var both = S.tab === 'statistics' || S.tab === 'reports', list = S.tab === 'reports' && !S.report; if (S.report && L.get(S.report).alone) both = false;
+    return h('div', { cls: 'period' }, S.report ? h('button', { type: 'button', cls: 'up', 'data-k': 'up', on: { click: function () { go('reports'); } } }, icon(I.back), 'All reports') : '', h('h1', { text: heading() }), S.report ? h('p', { cls: 'q', text: L.get(S.report).ask }) : '',
+      h('div', { cls: 'when' }, h('label', { cls: 'f' }, h('span', { text: 'Period' }), h('select', { 'data-k': 'preset', value: S.preset, on: { change: function () { setPreset(this.value); } } }, P.map(function (p) { return h('option', { value: p[0], text: p[1], selected: p[0] === S.preset }); }))),
+        own ? [h('label', { cls: 'f' }, h('span', { text: 'From' }), h('input', { type: 'date', 'data-k': 'from', value: f, max: D.today, on: { change: use } })), h('label', { cls: 'f' }, h('span', { text: 'To' }), h('input', { type: 'date', 'data-k': 'to', value: t, max: D.today, on: { change: use } }))] : h('b', { cls: 'range', text: span(f, t) }),
+        both ? h('label', { cls: 'f' }, h('span', { text: 'Compare with' }), h('select', { 'data-k': 'cmp', on: { change: function () { S.cmp = this.value; keep(); load(); } } }, [['before', S.preset === 'month' ? 'Same days last month' : S.preset === 'last' ? 'The month before' : S.preset === 'year' ? 'Same dates last year' : 'The days before'], S.preset === 'year' ? null : ['year', 'Same dates last year'], ['none', 'Nothing']].filter(Boolean).map(function (o) { return h('option', { value: o[0], text: o[1], selected: o[0] === S.cmp }); }))) : '', both && D.cmp ? h('span', { cls: 'range', text: D.P ? span(D.cmp[0], D.cmp[1]) : 'No data for ' + span(D.cmp[0], D.cmp[1]) }) : ''),
+      S.tab === 'categories' || list ? '' : h('div', { cls: 'out' }, h('button', { type: 'button', cls: 'btn btn-line', 'data-k': 'print', on: { click: printIt } }, icon(I.print), 'Print or PDF'), h('button', { type: 'button', cls: 'btn', 'data-k': 'excel', on: { click: excel } }, icon(I.down), 'Excel')),
+      h('p', { cls: 'on-paper', text: 'Shades Beach. ' + span(f, t) + (both && D.P ? ', compared with ' + span(D.cmp[0], D.cmp[1]) : '') + (S.tab === 'transactions' && filterText() ? '. ' + filterText() : '') + '.' }));
+  }
+
+  /* ---------- statistics and reports ---------- */
+  function groupBy(rows, key) { var m = {}, o = []; rows.forEach(function (r) { var k = key(r); if (!m[k]) { m[k] = { k: k, n: 0, net: 0, tax: 0, total: 0, r: r }; o.push(m[k]); } var g = m[k]; g.n++; g.net += r.net; g.tax += r.tax; g.total += r.total; }); return o; }
+  function big(o) { return o.sort(function (a, b) { return b.total - a.total; }); }
+  function byCat(rows) { var o = big(groupBy(rows, function (r) { return r.cat; })); return o.filter(function (g) { return g.k !== 0; }).concat(o.filter(function (g) { return g.k === 0; })); }
+  function long() { return (Date.parse(S.to) - Date.parse(S.from)) / 864e5 > 62; }
+  function series(rows) {
+    var m = {}, o = [], d; rows.forEach(function (r) { var k = long() ? r.day.slice(0, 7) : r.day; m[k] = m[k] || { total: 0, n: 0, net: 0, tax: 0 }; m[k].total += r.total; m[k].net += r.net; m[k].tax += r.tax; m[k].n++; });
+    if (long()) { for (d = S.from.slice(0, 7); d <= S.to.slice(0, 7); d = day(d + '-28', 7).slice(0, 7)) o.push([d, m[d]]); } else for (d = S.from; d <= S.to; d = day(d, 1)) o.push([d, m[d]]);
+    return o.map(function (x) { var v = x[1] || { total: 0, n: 0, net: 0, tax: 0 }; return { k: x[0], total: v.total, n: v.n, net: v.net, tax: v.tax, name: long() ? M[x[0].slice(5) - 1] + ' ' + x[0].slice(0, 4) : W[new Date(x[0] + 'T12:00:00Z').getUTCDay()] + ' ' + nice(x[0]) }; });
+  }
+  function show(v, t) { return v === null || v === undefined ? '' : typeof v === 'string' ? v : t === 'money' ? money(v) : t === 'int' ? num(Math.round(v)) : t === 'dec' ? (Math.round(v * 10) / 10).toFixed(1) : t === 'share' ? (v > 0 && v < .01 ? 'under 1%' : Math.round(v * 100) + '%') : t === 'change' ? v >= 9.995 ? 'over 10 times' : !Math.round(v * 100) ? '0%' : (v > 0 ? '+' : v < 0 ? '-' : '') + num(Math.abs(Math.round(v * 100))) + '%' : String(v); }
+  function big1(v, t) { return v === null || v === undefined ? 'No data' : t === 'money' ? 'SAR ' + whole(v) : show(v, t); }
+  function figures(list) {
+    return list.length ? h('dl', { cls: 'kpis' }, list.map(function (f) {
+      var c = D.P && f.was !== null && f.v !== null ? f.t === 'share' ? Math.round(f.v * 100) - Math.round(f.was * 100) : L.change(f.v, f.was) : null, same = f.was !== null && big1(f.v, f.t) === big1(f.was, f.t), up = !same && c > 0.0049, down = !same && c < -0.0049, txt = c === null ? (D.P && f.was === 0 && f.v ? 'New' : '') : f.t === 'share' ? (c ? (c > 0 ? '+' : '-') + Math.abs(c) + (Math.abs(c) === 1 ? ' point' : ' points') : 'No change') : up || down ? show(c, 'change') : 'No change';
+      return h('div', null, h('dt', { text: f.name }), h('dd', null, h('b', { text: big1(f.v, f.t) }), txt ? h('span', { cls: 'ch' + (f.good && (up || down) ? (up ? 1 : -1) * f.good > 0 ? ' is-good' : ' is-bad' : '') }, txt, h('small', { text: 'was ' + big1(f.was, f.t) })) : '')); })) : '';
+  }
+  function table(t, o) {
+    o = o || {}; var b = t.bar, max = b === undefined ? 0 : Math.max.apply(null, t.rows.map(function (r) { return r[b] || 0; }).concat(1e-9)), soft = function (r) { return r[0] === 'Needs a category'; };
+    function cell(r, v, i) { var c = t.cols[i], txt = show(v, c.t), n = c.t !== 'text' && c.t !== 'num'; return h('td', { cls: (n ? 'n' : i === 0 ? 'first' : 'tx') + (c.strong ? ' t' : '') + (c.t === 'change' ? ' chg' : '') }, i === 0 && t.link && r !== t.total && r[1] !== 0 ? h('button', { type: 'button', cls: 'link', on: { click: function () { var f = t.link(r); if (f.cat !== undefined) { var id = D.cats.filter(function (x) { return x.name === f.cat; })[0]; f.cat = id ? String(id.id) : 'none'; } go('transactions', f); } } }, h('bdi', { text: txt })) : h('bdi', { text: txt })); }
+    function line(r, cls) { var tds = r.map(function (v, i) { return cell(r, v, i); }); if (b !== undefined) tds.splice(1, 0, h('td', { cls: 'bar' }, cls ? '' : h('i', { style: 'width:' + Math.max((r[b] || 0) / max * 100, .6).toFixed(2) + '%', hidden: !r[b] }))); return h('tr', { cls: cls || (soft(r) ? 'is-need' : null) }, tds); }
+    var heads = t.cols.map(function (c, i) { return h('th', { cls: c.t !== 'text' && c.t !== 'num' ? 'n' : null, text: c.name }); }); if (b !== undefined) heads.splice(1, 0, h('th', { cls: 'bar-h' }, h('span', { cls: 'sr', text: 'Chart' })));
+    var key = 'more-' + t.name, cut = !o.all && !D.allRows[key] && t.rows.length > 40 ? 30 : 1e9;
+    return h('div', { cls: 'block' }, o.bare ? '' : h('h2', { text: t.name }), h('div', { cls: 'scroll' }, h('table', { cls: 'rep' + (b !== undefined ? ' bars' : '') }, h('thead', null, h('tr', null, heads)), h('tbody', null, t.rows.map(function (r, i) { var tr = line(r); if (i >= cut) tr.className += ' is-cut'; return tr; })), t.total && t.rows.length > 1 ? h('tfoot', null, line(t.total, 'sumrow')) : '')), cut < t.rows.length ? h('button', { type: 'button', cls: 'btn btn-line more', text: 'Show all ' + num(t.rows.length), on: { click: function () { D.allRows[key] = 1; draw(); } } }) : '');
+  }
+  function heat(c) {
+    var max = Math.max.apply(null, c.v.map(function (r) { return Math.max.apply(null, r.concat(0)); }).concat(1e-9)), mix = function (p) { var a = [246, 250, 250], z = [59, 85, 81], m = [82, 195, 190], f = p < .5 ? [a, m, p * 2] : [m, z, (p - .5) * 2]; return 'rgb(' + [0, 1, 2].map(function (i) { return Math.round(f[0][i] + (f[1][i] - f[0][i]) * f[2]); }).join(',') + ')'; };
+    return h('div', { cls: 'block' }, h('h2', { text: c.name }), h('div', { cls: 'scroll' }, h('table', { cls: 'heat' }, h('thead', null, h('tr', null, h('th', null, h('span', { cls: 'sr', text: 'Day' })), c.cols.map(function (x) { return h('th', { text: x }); }))), h('tbody', null, c.rows.map(function (r, i) { return h('tr', null, h('th', { scope: 'row', text: r }), c.v[i].map(function (v, j) { var p = v / max; return h('td', { title: r + ' ' + c.cols[j] + ', ' + show(v, 'dec') + ' sales', style: 'background:' + mix(p) + ';color:' + (p > .72 ? '#fff' : '#33302F'), text: v ? show(v, 'dec') : '' }); })); })))));
+  }
+  var charting = [];
+  function chart(c, bare) { if (c.type === 'heat') return heat(c); charting.push(c); var two = D.P && c.data.some(function (d) { return d.was; }); return h('div', { cls: 'block' }, bare ? '' : h('h2', { text: c.name }), two ? h('p', { cls: 'key' }, h('span', { cls: 'k-now', text: span(S.from, S.to) }), h('span', { cls: 'k-was', text: span(D.cmp[0], D.cmp[1]) })) : '', h('div', { cls: 'plot', 'data-chart': charting.length - 1 })); }
+  function charts() { root.querySelectorAll('[data-chart]').forEach(function (box) { paint(box, charting[+box.dataset.chart]); }); }
+  function paint(box, c) {
+    var data = c.data, two = D.P && data.some(function (d) { return d.was; }), div = c.t === 'money' ? 100 : 1, w = Math.max(240, box.clientWidth), H = 230, Lf = 46, B = 26, T = 10, max = Math.max.apply(null, data.map(function (d) { return Math.max(d.v, two ? d.was || 0 : 0); }).concat(1)) / div; if (!data.length) return;
+    var step = Math.pow(10, Math.floor(Math.log(max) / Math.LN10)), n = max / step; step = n > 5 ? step * 2 : n > 2 ? step : step / 2; if (step < 1) step = 1; var up = Math.ceil(max / step) * step, y = function (v) { return T + (H - T - B) * (1 - v / up); }, slot = (w - Lf) / data.length, bw = Math.min(24, Math.max(2, slot - 2)), val = function (v) { return c.t === 'money' ? 'SAR ' + whole(v) : show(v, c.t); };
+    var s = svg('svg', { viewBox: '0 0 ' + w + ' ' + H, width: w, height: H, role: 'img', 'aria-label': c.name + ': ' + data.map(function (d) { return d.name + ' ' + val(d.v); }).join(', ') });
+    for (var v = 0; v <= up + 1e-6; v += step) { s.appendChild(svg('line', { x1: Lf, x2: w, y1: y(v), y2: y(v), 'class': v ? 'grid' : 'base' })); s.appendChild(svg('text', { x: Lf - 8, y: y(v) + 4, 'text-anchor': 'end', text: up >= 10000 ? (v ? +(v / 1000).toFixed(1) + 'K' : '0') : num(v) })); }
+    var every = c.plain ? 1 : Math.ceil(data.length / Math.max(2, Math.floor((w - Lf) / 52))), tip = h('div', { cls: 'tip', hidden: true });
+    data.forEach(function (d, i) {
+      var x = Lf + slot * i + (slot - bw) / 2, top = y(d.v / div), hgt = y(0) - top, r = Math.min(4, bw / 2, hgt), g = svg('g', { 'class': 'col', tabindex: 0 });
+      g.appendChild(svg('rect', { x: Lf + slot * i, y: T, width: slot, height: H - T - B, fill: 'transparent' })); if (d.v > 0) g.appendChild(svg('path', { d: 'M' + x + ' ' + y(0) + 'V' + (top + r) + 'q0 ' + -r + ' ' + r + ' ' + -r + 'h' + (bw - 2 * r) + 'q' + r + ' 0 ' + r + ' ' + r + 'V' + y(0) + 'z' }));
+      function on() { tip.replaceChildren(h('b', { text: val(d.v) }), h('span', { text: d.name })); if (two && d.was !== null && d.wasName) { tip.appendChild(h('b', { cls: 'w2', text: val(d.was) })); tip.appendChild(h('span', { text: d.wasName })); } tip.hidden = false; var tw = tip.offsetWidth, cx = Lf + slot * (i + .5); tip.style.left = Math.max(0, Math.min(w - tw, cx - tw / 2)) + 'px'; tip.style.top = Math.max(0, Math.min(top, two && d.was !== null ? y(d.was / div) : top) - tip.offsetHeight - 10) + 'px'; }
+      g.addEventListener('pointerenter', on); g.addEventListener('focus', on); g.addEventListener('pointerleave', function () { tip.hidden = true; }); g.addEventListener('blur', function () { tip.hidden = true; }); s.appendChild(g);
+      if (i % every === 0) s.appendChild(svg('text', { x: Math.min(Lf + slot * (i + .5), w - 20), y: H - 8, 'text-anchor': 'middle', text: d.short || (c.long ? M[d.k.slice(5) - 1].slice(0, 3) : nice(d.k, false)) }));
+    });
+    if (two) { var pts = data.map(function (d, i) { return d.was === null || !d.wasName ? null : [Lf + slot * (i + .5), y(d.was / div)]; }).filter(Boolean); s.appendChild(svg('polyline', { points: pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' '), 'class': 'ring' })); s.appendChild(svg('polyline', { points: pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' '), 'class': 'was' })); }
+    box.replaceChildren(s, tip);
+  }
+  var rt; addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(charts, 120); });
+
+  function full(id) { return h('button', { type: 'button', cls: 'link more-r', 'aria-label': 'Full report: ' + L.get(id).name, on: { click: function () { go('reports', { report: id }); } } }, 'Full report', icon(I.next)); }
+  function card(title, id) { var a = [].slice.call(arguments, 2); return h('section', null, h('div', { cls: 'row' }, h('h2', { text: title }), id ? full(id) : ''), a); }
+  function toCheck() {
+    var open = D.V.open, need = D.rows.filter(function (r) { return !r.cat; }), short = D.rows.filter(function (r) { return r.short; });
+    function check(n, text, f, tab) { return n ? h('li', null, h('button', { type: 'button', on: { click: function () { go(tab || 'transactions', f); } } }, h('span', { text: text }), icon(I.next))) : ''; }
+    return need.length || open.length || short.length ? h('section', { cls: 'check' }, h('h2', { text: 'To check' }), h('ul', null,
+      check(need.length, many(need.length, 'sale needs', 'sales need') + ' a category (SAR ' + whole(sum(need, 'total')) + ')', {}, 'categories'),
+      check(open.length, many(open.length, 'sale is', 'sales are') + ' not marked as paid (SAR ' + whole(sum(open, 'total')) + '). ' + (open.length === 1 ? 'It is' : 'They are') + ' not in the totals.', { report: 'unpaid' }, 'reports'),
+      check(short.length, many(short.length, 'sale has', 'sales have') + ' more than one piece, but the invoice shows the price of one. The reports count every piece.', { only: 'short' }))) : '';
+  }
+  function statistics() {
+    var V = D.V, P = D.P, B = !V.missing.bookings, time = L.salesOverTime(V, P); if (!D.rows.length && !V.visits.length) return h('div', { cls: 'none' }, h('p', { text: 'No sales in these dates.' }));
+    var short = function (t) { t.rows = t.rows.slice(); return t; };
+    return [h('section', { cls: 'top-figs', 'aria-label': 'Key figures' }, figures(L.headline(V, P)), B ? h('p', { cls: 'note', text: L.NOTE }) : ''), card(time.name, 'closing', chart(time, true)), card('Sales by category', 'category', table(short(L.byCategory(V, P)), { bare: true })),
+      B ? h('div', { cls: 'two even' }, card('Who came', 'visitors', table(L.whoCame(V, P), { bare: true })), card('Guests on an average day', 'busy', chart(L.weekChart(V), true))) : '', card('How guests paid', 'closing', h('p', {cls:'note', text:'Unavailable: existing staging endpoints do not return payment methods.'})), toCheck()];
+  }
+  function body(m, part) { var a = [m.say && m.say.length ? h('p', { cls: 'say', text: m.say.join(' ') }) : '', m.figures.length ? figures(m.figures) : '', m.charts.map(function (c) { return chart(c); }), m.tables.map(function (t) { return table(t, { all: part }); }), m.notes.map(function (n) { return h('p', { cls: 'note', text: n }); })]; return a; }
+  function missing(R) { return (D.raw.unavailableReports || {})[R.id] || (R.needs && D.V.missing[R.needs]); }
+  function reports() {
+    if (!S.report) { var g = groupBy(L.reports.map(function (r) { return { r: r, net: 0, tax: 0, total: 0 }; }), function (x) { return x.r.group; }); return h('div', { cls: 'library' }, g.map(function (x) { return h('section', null, h('h2', { text: x.k }), h('ul', null, L.reports.filter(function (r) { return r.group === x.k; }).map(function (r) { return h('li', null, h('button', { type: 'button', 'data-k': 'r-' + r.id, on: { click: function () { go('reports', { report: r.id }); } } }, h('span', null, h('b', { text: r.name }), h('small', { text: r.ask })), icon(I.next))); }))); })); }
+    var R = L.get(S.report); if ((D.raw.unavailableReports || {})[S.report]) return h('div', { cls: 'stop', text: D.raw.unavailableReports[S.report] }); if (missing(R)) return h('div', { cls: 'stop' }, h('p', { text: 'This report can not be made. The booking system stores this data in another way: ' + D.V.missing[R.needs] }));
+    var m = R.make(D.V, D.P); if (!m.parts) return m.tables.length || m.charts.some(function (c) { return c.data && c.data.some(function (d) { return d.v; }); }) ? h('section', { cls: 'report' }, body(m)) : h('div', { cls: 'none' }, h('p', { text: 'Nothing to show in these dates.' }));
+    return [h('section', { cls: 'report' }, h('h2', { cls: 'sr', text: 'Key figures' }), body(m)), m.parts.map(function (p) { return h('section', { cls: 'report part' }, h('div', { cls: 'row' }, h('h2', { cls: 'part-h', text: p.name }), full(p.id)), body(p, true)); })];
+  }
+
+  /* ---------- transactions ---------- */
+  function filtered() {
+    var q = norm(S.q), raw = S.q.trim().toLowerCase();
+    var o = D.rows.filter(function (r) { return (!S.cat || (S.cat === 'none' ? !r.cat : r.cat === +S.cat)) && (!S.pay || r.payLabel === S.pay) && (!S.staff || (S.staff === 'none' ? !r.who : r.who === S.staff)) && (!S.status || r.paid === (S.status === 'paid')) && (S.only !== 'short' || r.short) && (!raw || String(r.invoice) === raw.replace('#', '') || (q && norm([r.what, r.extra, r.catName, r.company, r.who, 'booking ' + (r.booking || '')].join(' ')).indexOf(q) >= 0)); });
+    var k = S.sort, d = S.dir; return o.sort(function (a, b) { var x = a[k], y = b[k]; return (x < y ? -1 : x > y ? 1 : a.id - b.id) * d; });
+  }
+  function filterText() { var o = []; if (S.cat) o.push(S.cat === 'none' ? 'Needs a category' : D.byId && D.byId[S.cat] ? D.byId[S.cat].name : ''); if (S.pay) o.push(S.pay); if (S.staff) o.push(S.staff === 'none' ? 'Staff not recorded' : S.staff); if (S.status) o.push(S.status === 'paid' ? 'Paid' : 'Not marked as paid'); if (S.only) o.push('More than one piece'); if (S.q) o.push('"' + S.q + '"'); return o.filter(Boolean).join(', '); }
+  function transactions() {
+    var rows = filtered(), paid = rows.filter(function (r) { return r.paid; }), open = rows.filter(function (r) { return !r.paid; }), uniq = function (k) { var m = {}; D.rows.forEach(function (r) { if (r[k]) m[r[k]] = 1; }); return Object.keys(m).sort(); };
+    function pick(k, name, list) { return h('label', { cls: 'f' }, h('span', { text: name }), h('select', { 'data-k': 'f-' + k, on: { change: function () { S[k] = this.value; S.show = 100; keep(); draw(); } } }, [['', 'All']].concat(list).map(function (o) { return h('option', { value: o[0], text: o[1], selected: String(S[k]) === o[0] }); }))); }
+    function head(k, name, cls) { var on = S.sort === k; return h('th', { cls: cls, 'aria-sort': on ? (S.dir > 0 ? 'ascending' : 'descending') : null }, h('button', { type: 'button', 'data-k': 's-' + k, text: name, on: { click: function () { if (on) S.dir = -S.dir; else { S.sort = k; S.dir = k === 'catName' || k === 'what' ? 1 : -1; } draw(); } } }), h('span', { cls: 'on-paper', 'aria-hidden': 'true', text: name })); }
+    var any = filterText();
+    return [h('div', { cls: 'filters' }, h('label', { cls: 'f f-q' }, h('span', { text: 'Search' }), h('input', { type: 'search', 'data-k': 'q', placeholder: 'Item, booking or invoice number', value: S.q, on: { input: function () { S.q = this.value; S.show = 100; keep(); draw(); } } })),
+        pick('cat', 'Category', D.cats.map(function (c) { return [String(c.id), c.name]; }).concat([['none', 'Needs a category']])), pick('pay', 'Paid by', uniq('payLabel').map(function (x) { return [x, x]; })), pick('staff', 'Staff', uniq('who').map(function (x) { return [x, x.split('@')[0]]; }).concat(D.rows.some(function (r) { return !r.who; }) ? [['none', 'Not recorded']] : [])), pick('status', 'Status', [['paid', 'Paid'], ['open', 'Not marked as paid']]),
+        S.only ? h('button', { type: 'button', cls: 'chip', on: { click: function () { S.only = ''; keep(); draw(); } } }, 'More than one piece', icon(I.close)) : '', any ? h('button', { type: 'button', cls: 'clear', 'data-k': 'clear', text: 'Clear filters', on: { click: function () { go('transactions'); } } }) : ''),
+      h('p', { cls: 'sums' }, h('b', { text: many(rows.length, 'sale', 'sales') }), h('span', null, 'Paid ', h('b', { text: 'SAR ' + money(sum(paid, 'total')) })), open.length ? h('span', null, 'Not marked as paid ', h('b', { text: 'SAR ' + money(sum(open, 'total')) })) : ''),
+      rows.length ? h('div', { cls: 'scroll' }, h('table', { cls: 'list' }, h('thead', null, h('tr', null, head('date', 'Date'), head('catName', 'Category'), head('what', 'Item'), h('th', { cls: 'n', text: 'Qty' }), h('th', { cls: 'n', text: 'Before VAT' }), h('th', { cls: 'n', text: 'VAT' }), head('total', 'Total (SAR)', 'n'), h('th', { text: 'Paid by' }), h('th', { text: 'Staff' }), h('th', { text: 'Invoice' }), h('th', { text: 'Status' }))),
+        h('tbody', null, rows.slice(0, S.show).map(line)))) : h('div', { cls: 'none' }, h('p', { text: D.rows.length ? 'No sales match these filters.' : 'No sales in these dates.' })),
+      rows.length > S.show ? h('button', { type: 'button', cls: 'btn btn-line more', 'data-k': 'more', text: 'Show ' + Math.min(200, rows.length - S.show) + ' more of ' + num(rows.length), on: { click: function () { S.show += 200; draw(); } } }) : ''];
+  }
+  function line(r) {
+    var cat = D.canEdit ? h('button', { type: 'button', cls: 'cat' + (r.cat ? '' : ' is-need'), title: 'Change the category', text: r.catName, 'data-k': 'c-' + r.id, on: { click: function () { change(r); } } }) : h('span', { cls: r.cat ? '' : 'is-need', text: r.catName });
+    return h('tr', { cls: r.paid ? '' : 'is-open' }, h('td', { cls: 'd' }, nice(r.day, S.from.slice(0, 4) !== S.to.slice(0, 4)), ' ', h('span', { text: String(r.date).slice(11, 16) })), h('td', null, cat), h('td', { cls: 'w' }, h('bdi', { text: r.what }), r.extra || r.company ? h('span', null, h('bdi', { text: [r.extra, r.company].filter(Boolean).join(', ') })) : ''), h('td', { cls: 'n', text: num(r.units) }), h('td', { cls: 'n', text: money(r.net) }), h('td', { cls: 'n', text: money(r.tax) }), h('td', { cls: 'n t', text: money(r.total) }), h('td', { text: r.payLabel }), h('td', { text: r.whoShort, title: r.who || null }), h('td', null, DEMO || !r.uuid || !root.dataset.invoice ? String(r.invoice) : h('a', { href: root.dataset.invoice + encodeURIComponent(r.uuid), target: '_blank', rel: 'noopener', text: r.invoice })), h('td', null, h('span', { cls: 'st' + (r.paid ? ' is-paid' : ''), text: r.paid ? 'Paid' : 'Not paid' })));
+  }
+
+  /* ---------- changing a category ---------- */
+  function dialog(title, body, foot) {
+    var d = h('dialog', { 'aria-labelledby': 'dt' }, h('form', { method: 'dialog' }, h('h2', { id: 'dt', text: title }), body, h('div', { cls: 'foot' }, foot))); document.body.appendChild(d); d.addEventListener('close', function () { d.remove(); }); d.addEventListener('click', function (e) { if (e.target === d) d.close(); }); d.showModal(); return d;
+  }
+  function options(now, none) { return [none ? h('option', { value: '', text: none }) : ''].concat(D.cats.map(function (c) { return h('option', { value: c.id, text: c.name, selected: c.id === now }); })); }
+  function change(r) {
+    var same = D.rows.filter(function (x) { return x.all === r.all; }).length, sel = h('select', { 'aria-label': 'Category' }, options(r.cat, r.cat ? null : 'Choose a category')), one = h('input', { type: 'radio', name: 'scope', value: 'all', checked: true }), two = h('input', { type: 'radio', name: 'scope', value: 'one' });
+    var d = dialog('Change the category', h('div', null, h('p', { cls: 'of' }, h('bdi', { text: r.what }), h('span', { text: nice(r.day) + ', SAR ' + money(r.total) })), h('label', { cls: 'f' }, h('span', { text: 'Category' }), sel), r.vague ? h('p', { cls: 'of' }, h('span', { text: 'This name says nothing about the item, so only this sale changes.' })) : h('fieldset', null, h('legend', { cls: 'sr', text: 'Which sales' }), h('label', null, one, h('span', null, r.isBooking || r.isMember ? 'All bookings of this type' : 'Every sale with this name', h('small', { text: many(same, 'sale', 'sales') + ' in these dates, and the ones to come' }))), h('label', null, two, h('span', { text: 'Only this sale' })))),
+      [h('button', { type: 'button', cls: 'btn btn-line', text: 'Cancel', on: { click: function () { d.close(); } } }), h('button', { type: 'button', cls: 'btn', text: 'Save', on: { click: function () { if (!sel.value) { sel.focus(); say('Please choose a category.', true); return; } var b = this, all = one.checked && !r.vague; b.disabled = true; save({ 'do': 'rule', key: all ? r.all : r.one, label: r.label.slice(0, 190), category: +sel.value }, all ? 'Saved for every sale with this name.' : 'Saved for this sale.').then(function (ok) { if (ok) d.close(); else b.disabled = false; }); } } })]);
+  }
+  function edit(c) {
+    var name = h('input', { type: 'text', maxlength: 60, value: c ? c.name : '', required: true }), words = h('textarea', { rows: 4, maxlength: 1500, value: c ? c.words : '', placeholder: 'For example: kayak, paddle board' });
+    var d = dialog(c ? 'Edit category' : 'New category', h('div', null, h('label', { cls: 'f' }, h('span', { text: 'Name' }), name), h('label', { cls: 'f' }, h('span', { text: 'Words that belong to it, with commas between them' }), words, h('small', { text: 'A sale with one of these words goes here by itself.' }))),
+      [c && !c.kind ? h('button', { type: 'button', cls: 'btn btn-bad', text: 'Remove', on: { click: function () { var b = this; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Remove for good?'; return; } b.disabled = true; save({ 'do': 'remove', id: c.id }, c.name + ' is removed. Its sales need a new category.').then(function (ok) { if (ok) d.close(); else b.disabled = false; }); } } }) : '', h('button', { type: 'button', cls: 'btn btn-line', text: 'Cancel', on: { click: function () { d.close(); } } }), h('button', { type: 'button', cls: 'btn', text: 'Save', on: { click: function () { var b = this; if (!name.value.trim()) { name.focus(); say('Please give the category a name.', true); return; } b.disabled = true; save({ 'do': 'category', id: c ? c.id : 0, name: name.value, words: words.value }, 'Saved.').then(function (ok) { if (ok) d.close(); else b.disabled = false; }); } } })]);
+    name.focus();
+  }
+  function categories() {
+    var need = big(groupBy(D.rows.filter(function (r) { return !r.cat; }), function (r) { return r.all; })), per = {}; groupBy(D.rows, function (r) { return r.cat; }).forEach(function (g) { per[g.k] = g; });
+    return [h('section', { cls: 'need' }, h('h2', { text: need.length ? 'These sales need a category' : 'Every sale has a category' }), need.length ? [h('p', { cls: 'hint', text: D.canEdit ? 'Choose once. The same name goes to the same category from now on.' : 'A Finance Manager or Management can choose.' }), h('div', { cls: 'scroll' }, h('table', null, h('thead', null, h('tr', null, h('th', { text: 'Item' }), h('th', { cls: 'n', text: 'Sales' }), h('th', { cls: 'n', text: 'Total (SAR)' }), h('th', { text: 'Category' }))), h('tbody', null, need.map(function (g) {
+        return h('tr', null, h('td', { cls: 'w' }, h('button', { type: 'button', cls: 'link', on: { click: function () { go('transactions', { q: g.r.what, cat: 'none' }); } } }, h('bdi', { text: g.r.what }))), h('td', { cls: 'n', text: num(g.n) }), h('td', { cls: 'n', text: money(g.total) }), h('td', null, D.canEdit && g.r.vague ? h('button', { type: 'button', cls: 'btn btn-line', text: g.n === 1 ? 'Open this sale' : 'Choose one by one', on: { click: function () { go('transactions', { q: g.r.what, cat: 'none' }); } } }) : D.canEdit ? h('select', { 'aria-label': 'Category for ' + g.r.what, 'data-k': 'need-' + g.k, on: { change: function () { if (this.value) { this.disabled = true; var s = this; save({ 'do': 'rule', key: g.k, label: g.r.label.slice(0, 190), category: +this.value }, g.r.what + ' is now in ' + D.byId[this.value].name + '.').then(function (ok) { if (!ok) { s.disabled = false; s.value = ''; } }); } } } }, options(0, 'Choose')) : 'Needs a category'));
+      }))))] : ''),
+      h('section', null, h('div', { cls: 'row' }, h('h2', { text: 'All categories' }), D.canEdit ? h('button', { type: 'button', cls: 'btn btn-line', 'data-k': 'new', on: { click: function () { edit(null); } } }, icon(I.plus), 'New category') : ''),
+        h('div', { cls: 'scroll' }, h('table', { cls: 'cats' }, h('thead', null, h('tr', null, h('th', { text: 'Category' }), h('th', { text: 'How sales get here' }), h('th', { cls: 'n', text: 'Sales' }), h('th', { cls: 'n', text: 'Total (SAR)' }), D.canEdit ? h('th', null, h('span', { cls: 'sr', text: 'Edit' })) : '')),
+          h('tbody', null, D.cats.map(function (c) { var g = per[c.id], mine = D.rules.filter(function (r) { return r.category === c.id; }); return h('tr', null, h('td', null, h('button', { type: 'button', cls: 'link', text: c.name, on: { click: function () { go('transactions', { cat: String(c.id) }); } } })), h('td', { cls: 'how' }, c.kind ? h('span', { text: 'Bookings of this type, automatically' }) : '', c.words ? h('span', null, 'Words: ', h('bdi', { text: c.words.split(/\s*[,،]\s*/).filter(Boolean).join(', ') })) : '', mine.length ? h('span', { cls: 'mine' }, 'Chosen by staff: ', mine.map(function (r) { return h('span', { cls: 'tag' }, h('bdi', { text: r.label || r.key }), D.canEdit ? h('button', { type: 'button', 'aria-label': 'Take ' + (r.label || r.key) + ' out of ' + c.name, on: { click: function () { save({ 'do': 'rule', key: r.key, label: r.label, category: 0 }, 'Taken out of ' + c.name + '.'); } } }, icon(I.close)) : ''); })) : ''), h('td', { cls: 'n', text: g ? num(g.n) : '0' }), h('td', { cls: 'n', text: g ? money(g.total) : '0.00' }), D.canEdit ? h('td', { cls: 'n' }, h('button', { type: 'button', cls: 'link', text: 'Edit', 'aria-label': 'Edit ' + c.name, 'data-k': 'e-' + c.id, on: { click: function () { edit(c); } } })) : ''); })))))];
+  }
+
+  /* ---------- Excel and paper ---------- */
+  function reportSheets(m, sheets, taken) {
+    function name(n) { n = n.replace(/[\[\]:*?\/\\]/g, ' ').slice(0, 31); for (var k = 2, b = n; taken[n.toLowerCase()]; k++) n = b.slice(0, 28) + ' ' + k; taken[n.toLowerCase()] = 1; return n; }
+    function c(v, t, b) { return v === null || v === undefined ? '' : t === 'text' || typeof v === 'string' ? (b ? { v: v, b: 1 } : v) : t === 'num' ? v : { v: t === 'money' ? Math.round(v) / 100 : t === 'change' ? Math.round(v * 100) / 100 || 0 : v, t: t === 'int' ? 'int' : t, b: b }; }
+    var when = span(S.from, S.to), title = (m.name || heading()) + ', ' + when + (D.P ? ', compared with ' + span(D.cmp[0], D.cmp[1]) : '');
+    if (m.figures.length) sheets.push({ name: name(m.name ? m.name : 'Key figures'), head: 3, widths: [34, 18, 18, 12], rows: [[{ v: title, title: 1 }], [], ['Figure', 'This period', 'Compared period', 'Change']].concat(m.figures.map(function (f) { return [f.name + (f.t === 'money' ? ' (SAR)' : ''), c(f.v, f.t), D.P ? c(f.was, f.t) : '', D.P && f.was !== null && f.v !== null && f.t !== 'share' ? c(L.change(f.v, f.was), 'change') : '']; })) });
+    m.charts.forEach(function (x) { if (x.type === 'heat') sheets.push({ name: name('By hour'), head: 3, widths: [14].concat(x.cols.map(function () { return 8; })), rows: [[{ v: x.name + ', ' + when, title: 1 }], [], ['Day'].concat(x.cols)].concat(x.rows.map(function (r, i) { return [r].concat(x.v[i].map(function (v) { return c(v, 'dec'); })); })) }); else if (!x.plain) sheets.push({ name: name(x.name), head: 3, widths: [30, 18, 30, 18], rows: [[{ v: x.name + ', ' + when, title: 1 }], [], [x.long ? 'Month' : 'Day', 'This period'].concat(D.P ? ['Compared with', 'Compared period'] : [])].concat(x.data.map(function (d) { return [d.name, c(d.v, x.t)].concat(D.P ? [d.wasName, c(d.was, x.t)] : []); })) }); });
+    m.tables.forEach(function (t) { sheets.push({ name: name(t.name), head: 3, widths: t.cols.map(function (x, i) { return i === 0 ? 34 : x.t === 'text' ? 26 : 17; }), rows: [[{ v: t.name + ', ' + when, title: 1 }], [], t.cols.map(function (x) { return x.name; })].concat(t.rows.map(function (r) { return r.map(function (v, i) { return c(v, t.cols[i].t); }); }), t.total && t.rows.length > 1 ? [t.total.map(function (v, i) { return c(v, t.cols[i].t, 1); })] : []) }); });
+  }
+  function download(sheets, name) { var a = h('a', { href: URL.createObjectURL(makeXlsx(sheets)), download: 'Shades Beach ' + name + ' ' + S.from + (S.to === S.from ? '' : ' to ' + S.to) + (DEMO ? ' SAMPLE' : '') + '.xlsx' }); document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000); say('The Excel file is in your downloads.'); }
+  function excel() {
+    if ((D.raw.unavailableReports || {})[S.report]) { say('This report is unavailable from the staging endpoints.', true); return; } if (S.tab === 'statistics' || S.tab === 'reports') { var R = L.get(S.report || 'management'), m = R.make(D.V, D.P), out = [], taken = {}; if (missing(R)) return; reportSheets(m, out, taken); (m.parts || []).forEach(function (p) { reportSheets(p, out, taken); }); if (!out.length) { say('There is nothing to export in these dates.', true); return; } download(out, R.name.toLowerCase()); return; }
+    var tx = S.tab === 'transactions', rows = tx ? filtered().slice() : D.rows.slice(); if (!rows.length) { say('There is nothing to export in these dates.', true); return; }
+    rows.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.id - b.id; });
+    var m = function (c, b, f) { return { v: c / 100, t: 'money', b: b, f: f }; }, n = function (v, b, f) { return { v: v, t: 'int', b: b, f: f }; }, b = function (v) { return { v: v, b: 1 }; }, paid = rows.filter(function (r) { return r.paid; }), end = rows.length + 1;
+    /* only paid sales are added up on the other sheets, like on the Summary page */
+    var s1 = [['Date', 'Category', 'Item', 'Details', 'Quantity', 'Before VAT (SAR)', 'VAT (SAR)', 'Total (SAR)', 'Paid by', 'Status', 'Staff', 'Invoice', 'Booking', 'Company']].concat(rows.map(function (r) { return [{ v: r.date, t: 'date' }, r.catName, r.what, r.extra, n(r.units), m(r.net), m(r.tax), m(r.total), r.payLabel, r.paid ? 'Paid' : 'Not marked as paid', r.who || 'Not recorded', n(+r.invoice), r.booking ? n(+r.booking) : '', r.company || '']; }));
+    s1.push([b('Total of the rows shown'), b(''), b(''), b(''), n(sum(rows, 'units'), 1, 'SUBTOTAL(109,E2:E' + end + ')'), m(sum(rows, 'net'), 1, 'SUBTOTAL(109,F2:F' + end + ')'), m(sum(rows, 'tax'), 1, 'SUBTOTAL(109,G2:G' + end + ')'), m(sum(rows, 'total'), 1, 'SUBTOTAL(109,H2:H' + end + ')')]);
+    function tab(first, list) { var e = list.length + 3, t = sum(paid, 'total'); return [[{ v: 'Paid sales, ' + span(S.from, S.to) + (tx && filterText() ? ' (' + filterText() + ')' : ''), title: 1 }], [], [first, 'Sales', 'Before VAT (SAR)', 'VAT (SAR)', 'Total (SAR)', 'Share']].concat(list.map(function (g) { return [g.name, n(g.n), m(g.net), m(g.tax), m(g.total), { v: t ? g.total / t : 0, t: 'share' }]; }), [[b('Total'), n(paid.length, 1, 'SUM(B4:B' + e + ')'), m(sum(paid, 'net'), 1, 'SUM(C4:C' + e + ')'), m(sum(paid, 'tax'), 1, 'SUM(D4:D' + e + ')'), m(t, 1, 'SUM(E4:E' + e + ')'), { v: t ? 1 : 0, t: 'share', b: 1 }]]); }
+    function named(l, f) { l.forEach(function (g) { g.name = f ? f(g) : g.k; }); return l; }
+    var sheets = [{ name: 'Transactions', widths: [19, 20, 38, 24, 10, 17, 13, 15, 16, 20, 28, 10, 10, 24], rows: s1, filter: true, filterTo: end }];
+    if (paid.length) sheets.push({ name: 'By category', head: 3, widths: [28, 10, 18, 14, 16, 10], rows: tab('Category', named(byCat(paid), function (g) { return g.k ? D.byId[g.k].name : 'Needs a category'; })) },
+      { name: 'By item', head: 3, widths: [42, 10, 18, 14, 16, 10], rows: tab('Item', named(big(groupBy(paid, function (r) { return r.cat + '|' + (r.isBooking || r.isMember ? r.key : r.all); })), function (g) { return g.r.catName + ': ' + (g.r.isBooking ? stay(String(g.r.type || 'Booking').replace(/\s*\(.*\)/, '')) : g.r.isMember ? 'Membership' : g.r.what); })) },
+      { name: long() ? 'By month' : 'By day', head: 3, widths: [28, 10, 18, 14, 16, 10], rows: tab(long() ? 'Month' : 'Day', series(paid)) },
+      { name: 'By payment', head: 3, widths: [28, 10, 18, 14, 16, 10], rows: tab('Paid by', named(big(groupBy(paid, function (r) { return r.payLabel; })))) });
+    download(sheets, 'sales');
+  }
+  function printIt() { var was = S.show; S.show = 1e9; draw(); requestAnimationFrame(function () { window.print(); S.show = was; draw(); }); }
+
+  /* ---------- start ---------- */
+  var now = SAMPLE ? SAMPLE.today : new Date().toISOString().slice(0, 10); D.today = now; recall(); addEventListener('popstate', function () { var r = S.from + S.to; recall(); S.from + S.to === r ? draw() : load(); });
+  /* for the automatic checks only */
+  window.SHADES_REPORTS = { data: D, state: S, lib: L, compared: compared, load: load, norm: norm, has: has, kindOf: kindOf, filtered: filtered };
+  load();
+})();
+</script></body></html>
