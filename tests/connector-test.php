@@ -26,6 +26,10 @@ function remove_filter($name,$callback,...$args) { unset($GLOBALS['filters'][$na
 function wp_get_environment_type() { return $GLOBALS['environment'] ?? 'production'; }
 function wp_parse_args($a,$b) { return array_merge($b,$a); }
 function get_option($key,$default = false) { return $GLOBALS['options'][$key] ?? $default; }
+function update_option($key,$value,...$args) { $GLOBALS['options'][$key]=$value; return true; }
+function current_time($format,$gmt=false) { return '2026-12-22 22:00:00'; }
+function current_user_can($capability) { return false; }
+function wp_die($message) { throw new RuntimeException($message); }
 function add_option($key,$value,...$args) { if (isset($GLOBALS['options'][$key])) return false; $GLOBALS['options'][$key]=$value; return true; }
 function delete_option($key) { unset($GLOBALS['options'][$key]); }
 function get_transient($key) { return $GLOBALS['transients'][$key] ?? false; }
@@ -204,7 +208,7 @@ reset_state();
 $quote = array('SearchDate'=>'2027-01-07','TimeSlot'=>'Before6PM','guests'=>array(array('gender'=>'Male','age'=>'30+', 'email'=>'never-send@example.com')));
 $GLOBALS['upstream']=array('status'=>200,'body'=>'{"price":0,"vatAmount":0,"totalWithTaxes":0,"currency":"SAR"}');
 $result=Shades_Booking_Connector::handle(new Request($quote),'visit','quote');
-check($result instanceof WP_REST_Response && $result->data['totalWithTaxes']===0.0,'zero service prices are valid');
+check(is_wp_error($result) && $result->get_error_code()==='pricing_unavailable','zero service prices cannot proceed as free bookings');
 check(str_ends_with($GLOBALS['calls'][0][0],'/Bookings/Requests/GetDynamicVisitPrice.php'),'quote reaches service pricing endpoint');
 check(json_decode($GLOBALS['calls'][0][1]['body']['GuestData'],true)===array(array('gender'=>'Male','age'=>'30+')),'quotes send categories only, without personal details');
 check(count(array_filter(array_keys($GLOBALS['options']), function($key) { return strpos($key,'shades_lock_')===0; }))===0 && empty($GLOBALS['transients']),'read-only quotes create no booking locks or cached prices');
@@ -263,7 +267,13 @@ foreach (array('glamp-1','chalet-1','villa-1') as $type) {
     $call=end($GLOBALS['calls']);
     check(str_ends_with($call[0],'/Bookings/Requests/GetDynamicStayPrice.php') && $call[1]['body']['SearchType']===$type && $call[1]['body']['GuestData']==='[{},{}]','correct stay quote endpoint/type, without guest identity data');
 }
-check(count(array_filter(array_keys($GLOBALS['options']),function($key){return strpos($key,'shades_lock_')===0;}))===0 && empty($GLOBALS['transients']),'stay quotes create no locks, bookings or price cache');
+check(count(array_filter(array_keys($GLOBALS['options']),function($key){return strpos($key,'shades_lock_')===0;}))===0 && count($GLOBALS['transients'])===3 && count(array_filter(array_keys($GLOBALS['transients']),function($key){return strpos($key,'shades_record_quote_')===0;}))===3,'stay quotes create no booking locks; only anonymous receipt totals are remembered');
+$GLOBALS['upstream']=array('status'=>404,'body'=>'{"Error":"Endpoint not found."}');
+$missing=Shades_Booking_Connector::handle(new Request($stayQuote),'stay','quote');
+check(is_wp_error($missing) && $missing->get_error_code()==='quote_endpoint_unavailable' && $missing->data['status']===503,'missing stay quote endpoint is service unavailability, not rejected guest input');
+check(count($GLOBALS['calls'])===4,'missing endpoint does not probe alternate endpoints');
+check(is_wp_error(Shades_Booking_Connector::payload(array_merge($quote,array('TimeSlot'=>'PremiumSlot')),'visit','quote')),'ZIP premium period is not silently mapped to a different service period');
+
 foreach (array(array('SearchDateEnd'=>'2027-01-07'),array('SearchDateEnd'=>'2027-01-22'),array('SearchType'=>'invalid'),array('SearchGuests'=>0),array('SearchGuests'=>21)) as $bad) {
     check(is_wp_error(Shades_Booking_Connector::payload(array_merge($stayQuote,$bad),'stay','quote')),'invalid stay quote rejected before upstream request');
 }
@@ -298,4 +308,16 @@ reset_state();
 $GLOBALS['upstream']=new WP_Error('timeout','Timed out');
 $result=Shades_Booking_Connector::calendar(new Request($stayCalendar),'stay');
 check($result->data['Dates']===array('2027-01-07'=>'Error','2027-01-08'=>'Error') && count($GLOBALS['calls'])===1,'stay failure leaves dates unverified and stops failing batch');
+reset_state();
+$GLOBALS['options'][Shades_Booking_Records::SCHEMA_OPTION]=Shades_Booking_Records::SCHEMA;
+$GLOBALS['wpdb']=new class { public $prefix='wp_'; public function prepare(...$args) { throw new RuntimeException('Simulated local database failure'); } };
+$GLOBALS['upstream']=array('status'=>200,'body'=>'{"Created":876}');
+$result=Shades_Booking_Connector::handle(new Request($valid),'visit','create');
+check($result->data['Created']===876 && $result->status===201,'local record failure never makes an accepted booking retryable');
+check(!empty($GLOBALS['options'][Shades_Booking_Records::FAILURE_OPTION]),'local write failure is flagged for admin review');
+try { Shades_Booking_Records::page(); check(false,'unauthorized records page must not render'); }
+catch (RuntimeException $error) { check(strpos($error->getMessage(),'permission')!==false,'booking records require an administrator'); }
+try { Shades_Booking_Records::import_existing(); check(false,'unauthorized import must not execute'); }
+catch (RuntimeException $error) { check(strpos($error->getMessage(),'permission')!==false,'existing-reference import requires an administrator'); }
+unset($GLOBALS['wpdb']);
 echo "Passed $checks checks; no external HTTP calls made.\n";

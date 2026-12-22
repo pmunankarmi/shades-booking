@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Shades Booking Connector
  * Description: Connect custom WordPress forms to the existing Shades reservation service.
- * Version: 1.7.0
+ * Version: 1.8.0
  * Plugin URI: https://github.com/pmunankarmi/shades-booking
  * Update URI: https://github.com/pmunankarmi/shades-booking
  * Requires at least: 6.0
@@ -13,7 +13,7 @@
 defined('ABSPATH') || exit;
 
 final class Shades_Booking_Connector {
-    const VERSION = '1.7.0';
+    const VERSION = '1.8.0';
     const OPTION = 'shades_booking_connector';
     const NS = 'shades-booking/v1';
     const BASE = 'https://service.shadesbeach.com/';
@@ -114,7 +114,7 @@ final class Shades_Booking_Connector {
 
     public static function assets() {
         wp_enqueue_script('shades-booking-connector', plugins_url('assets/connector.js', __FILE__), array(), self::VERSION, true);
-        wp_localize_script('shades-booking-connector', 'ShadesBookingConfig', array('root' => esc_url_raw(rest_url(self::NS . '/'))));
+        wp_localize_script('shades-booking-connector', 'ShadesBookingConfig', array('root' => esc_url_raw(rest_url(self::NS . '/')), 'visitSlots'=>self::visit_slots()));
         wp_enqueue_script('shades-visit-calendar', plugins_url('assets/visit-calendar.js', __FILE__), array('shades-booking-connector'), self::VERSION, true);
         wp_enqueue_script('shades-stay-calendar', plugins_url('assets/stay-calendar.js', __FILE__), array('shades-booking-connector', 'shades-visit-calendar'), self::VERSION, true);
         wp_enqueue_script('shades-stay-form', plugins_url('assets/stay-form.js', __FILE__), array('shades-booking-connector', 'shades-stay-calendar'), self::VERSION, true);
@@ -239,6 +239,10 @@ final class Shades_Booking_Connector {
         return $ages;
     }
 
+    public static function visit_slots() {
+        return apply_filters('shades_booking_allowed_slots', array('Before6PM', 'After6PM', 'After6PM_Dinner', 'After6PM_NoDinner', 'HTPS', 'HTBS', 'ConcertAccess', 'PoolTable', 'BeachTable'));
+    }
+
     public static function payload($data, $kind, $action) {
         if (!is_array($data)) { return self::invalid('Invalid booking data.'); }
         $out = array();
@@ -265,7 +269,7 @@ final class Shades_Booking_Connector {
             return array_merge($out, array('SearchGuests'=>$n, 'GuestData'=>wp_json_encode(array_fill(0, $n, (object) array())), 'ReferralCode'=>''));
         }
         if ($kind === 'visit' && $action === 'quote') {
-            $slots = array('Before6PM', 'After6PM', 'After6PM_Dinner', 'After6PM_NoDinner', 'HTPS', 'HTBS', 'ConcertAccess', 'PoolTable', 'BeachTable');
+            $slots = self::visit_slots();
             if (!in_array($data['TimeSlot'] ?? '', $slots, true)) { return self::invalid('Choose a valid visit period.'); }
             $guests = $data['guests'] ?? array();
             if (!is_array($guests) || count($guests) < 1 || count($guests) > 20) { return self::invalid('Choose 1–20 guest categories.'); }
@@ -281,7 +285,7 @@ final class Shades_Booking_Connector {
         if (empty($data['agreement']) || !in_array($data['agreement'], array(true, 'true', '1', 1, 'on'), true)) { return self::invalid('Please accept the booking terms.'); }
         if (!empty($data['website'])) { return self::invalid('Unable to submit this form.'); }
         if ($kind === 'visit') {
-            $slots = apply_filters('shades_booking_allowed_slots', array('Before6PM', 'After6PM', 'After6PM_Dinner', 'After6PM_NoDinner', 'HTPS', 'HTBS', 'ConcertAccess', 'PoolTable', 'BeachTable'));
+            $slots = self::visit_slots();
             if (!in_array($data['TimeSlot'] ?? '', $slots, true)) { return self::invalid('Choose a valid visit period.'); }
             $out['TimeSlot'] = $data['TimeSlot'];
             $out['Type'] = in_array($data['Type'] ?? '', array(true, 'true', 1, '1'), true) ? 'true' : 'false';
@@ -327,7 +331,10 @@ final class Shades_Booking_Connector {
             $saved = get_transient($cache);
             if ($saved) {
                 if ($saved['hash'] !== $hash) { return new WP_Error('key_reused', 'This submission key belongs to different details.', array('status' => 409)); }
-                if (isset($saved['reference'])) { return new WP_REST_Response(array('Created' => $saved['reference'])); }
+                if (isset($saved['reference'])) {
+                    Shades_Booking_Records::capture($saved['reference'], $kind, $payload, self::options());
+                    return new WP_REST_Response(array('Created' => $saved['reference']));
+                }
                 return new WP_Error('uncertain', 'This request may already have been received. Contact Shades before submitting again.', array('status' => 409));
             }
             $lock = 'shades_lock_' . hash_hmac('sha256', $cookie . $hash, wp_salt('auth'));
@@ -364,6 +371,9 @@ final class Shades_Booking_Connector {
         if (is_wp_error($response)) { return new WP_Error('service_unreachable', $action === 'create' ? 'The service did not confirm the result. Your request may have been received; contact Shades before retrying.' : 'Unable to check availability. Please try again.', array('status' => 502)); }
         $body = json_decode(wp_remote_retrieve_body($response), true);
         $status = wp_remote_retrieve_response_code($response);
+        if ($action === 'quote' && ($status === 404 || (is_array($body) && ($body['Error'] ?? '') === 'Endpoint not found.'))) {
+            return new WP_Error('quote_endpoint_unavailable', ucfirst($kind) . ' pricing is not available on the selected booking service. Contact Shades before booking.', array('status'=>503));
+        }
         if (is_array($body) && !empty($body['Error'])) {
             // The archive uses 501 for validation failures; these are definitive rejections.
             if ($lock) { delete_option($lock); delete_transient($cache); }
@@ -378,7 +388,9 @@ final class Shades_Booking_Connector {
                 }
                 $base = (float) $body['price']; $vat = (float) $body['vatAmount']; $total = (float) $body['totalWithTaxes'];
                 $municipality = $kind === 'stay' ? (float) $body['municipalityFeeAmount'] : 0.0;
+                if ($total <= 0) { return new WP_Error('pricing_unavailable', 'A bookable price is unavailable for this selection. Choose another period or contact Shades.', array('status'=>503)); }
                 if (($kind === 'stay' && ($body['success'] ?? true) !== true) || abs(round($base + $vat + $municipality) - $total) > 0.01 || ($body['currency'] ?? 'SAR') !== 'SAR') { return new WP_Error('invalid_quote', 'Service pricing is unavailable.', array('status'=>502)); }
+                Shades_Booking_Records::remember_quote($kind, $payload, $total, self::options());
                 if ($kind === 'stay') { return new WP_REST_Response(array('price'=>$base, 'vatAmount'=>$vat, 'municipalityFeeAmount'=>$municipality, 'totalWithTaxes'=>$total, 'currency'=>'SAR', 'source'=>'service')); }
                 return new WP_REST_Response(array('price'=>$base, 'defaultPrice'=>$base, 'vatAmount'=>$vat, 'totalWithTaxes'=>$total, 'discount'=>0, 'currency'=>'SAR', 'source'=>'service', 'dayType'=>'service', 'lines'=>array(array('cat'=>'serviceQuote', 'n'=>1, 'unit'=>$base, 'gross'=>$total))));
             }
@@ -388,6 +400,7 @@ final class Shades_Booking_Connector {
                     for ($count = 1; $count <= 20; $count++) { delete_transient(self::calendar_key($payload['SearchDate'], $count)); }
                 }
                 set_transient($cache, array('hash' => $hash, 'reference' => (int) $body['Created']), DAY_IN_SECONDS);
+                Shades_Booking_Records::capture($body['Created'], $kind, $payload, self::options());
                 return new WP_REST_Response(array('Created' => (int) $body['Created']), 201);
             }
             if ($action === 'create' && ($body['Result'] ?? '') === 'Closed') {
@@ -399,6 +412,8 @@ final class Shades_Booking_Connector {
     }
 }
 add_action('shades_booking_unlock', function ($key) { if (strpos($key, 'shades_lock_') === 0) { delete_option($key); } });
+require_once __DIR__ . '/includes/class-booking-records.php';
+Shades_Booking_Records::boot();
 Shades_Booking_Connector::boot();
 require_once __DIR__ . '/includes/class-github-updater.php';
 Shades_Booking_GitHub_Updater::boot(__FILE__);

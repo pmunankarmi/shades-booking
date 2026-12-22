@@ -190,3 +190,19 @@ The local macOS HTTPS helper permits the exact live CreateStay endpoint for this
 Admin navigation: **Shades Booking → Connector Settings**. When the staging reports plugin is active, **Shades Booking → Staging Reports** appears in the same menu. Old Settings bookmarks redirect to the dedicated admin page.
 
 Version 1.7.0 includes the staging-only reports page. Open **Shades Booking → Staging Reports** and sign in with an existing staging employee account. Reports use a separate temporary staff session and always target staging, regardless of the booking form destination. Membership expiry is calculated in WordPress; unavailable source fields are explicitly identified. If the standalone reports plugin is already active, it supplies the page without a duplicate.
+
+### 1.7.1 — ZIP booking form compatibility
+
+The connector exposes `ShadesBookingConfig.visitSlots` so custom forms can exclude periods unsupported by the connector. Quote and create validation share the same supported-slot list. Zero-total quotes return `pricing_unavailable`; a missing quote endpoint returns `quote_endpoint_unavailable` with HTTP 503 instead of a guest-validation rejection. No alternative endpoint, service destination or demo rate is substituted.
+
+The V6.6 theme bridge also needs its ZIP guest-plan adapter: the original guest plan supplies partial gender/age fields, and the original ZIP `priceGuests` supplies their defaults before requesting prices. See `wordpress-theme/BOOKING-STATUS.md` in the project workspace for the staging-only verification and remaining service requirements.
+
+## WordPress booking records (1.8.0)
+
+Shades Booking → Booking Records stores local receipts in the dedicated `{table_prefix}shades_booking_records` table. The schema installs automatically on plugin update. Successful visit and stay create responses save the service reference, destination/base, dates, selection, guest count and primary guest name/contact. Full guest payloads, identity numbers, IP addresses and credentials are not retained. Only administrators can read records or add an existing reference.
+
+Service/kind/reference uniqueness prevents duplicate rows on idempotent replays; staging and live references remain separate. Totals come from a matching server-validated quote in the same browser session within ten minutes; otherwise the record says See service. Quotes always fetch current service rates; the receipt metadata is never a pricing fallback. A local storage failure does not turn an accepted booking into a failed response or trigger another service submission; it is flagged on the records page.
+
+Historical bookings are not imported automatically. The Add an existing service booking section records a reference already verified in the service dashboard, for the current connector destination. This local-only action never calls a booking endpoint. The source column distinguishes manual records from connector receipts. Neither approval/payment status nor later changes synchronize from the service. Records and their contact details remain in WordPress across plugin deactivation/removal; include them in the site's privacy/retention process.
+
+Validation includes contract/security tests plus `wp eval-file tests/records-wordpress-test.php` on local WordPress: real InnoDB schema/insert, replay uniqueness, destination separation, matching quote totals, omitted identity data and rollback. No external booking is made by these tests.
