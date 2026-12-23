@@ -53,6 +53,14 @@ vm.runInContext(fs.readFileSync(__dirname + '/../shades-booking-connector/assets
   assert.equal(calls.at(-1).url,'https://wp.example/wp-json/shades-booking/v1/stay/calendar');
   assert.equal(JSON.parse(calls.at(-1).options.body).SearchType,'glamp-1');
   assert.equal(JSON.parse(calls.at(-1).options.body).Nights,2);
+  await assert.rejects(api.hotelRequest({}, ''), /stable hotel request key/);
+  next={ok:true,status:201,data:{HotelRequest:72,status:'pending_confirmation',destination:'wordpress'}};
+  const hotel=await api.hotelRequest({SearchType:'hotel-2',agreement:true},'stable-hotel-key-001');
+  assert.equal(hotel.HotelRequest,72);assert.equal(hotel.Created,undefined);
+  assert.equal(calls.at(-1).url,'https://wp.example/wp-json/shades-booking/v1/stay/hotel-request');
+  assert.equal(calls.at(-1).options.headers['Idempotency-Key'],'stable-hotel-key-001');
+  assert.equal(calls.at(-1).options.headers['X-Shades-Token'],'signed-token');
+  assert.equal(calls.at(-1).options.credentials,'same-origin');
   // Native custom-form submission must also work on HTTP Local app domains.
   context.crypto = {getRandomValues: bytes => webcrypto.getRandomValues(bytes)};
   context.CustomEvent = class { constructor(name, options) { this.type = name; this.detail = options.detail; } };

@@ -58,3 +58,7 @@ License: GPL-2.0-or-later.
 Add `<div data-shades-stay></div>` to custom markup for glamping/chalet/villa availability, live quotes, guest details, review and explicit booking submission. No booking is sent on page load, availability/price checks or review. The final button rechecks live availability/price and uses the existing WordPress stay/create route, with duplicate/uncertainty protection.
 
 See [stay integration](shades-booking-connector/README.md#stay-form-availability-quotes-and-booking-requests). The live creation endpoint is connected but was not called during implementation; submission behavior was tested with mocks only. No live stay booking was created.
+
+## WordPress-only hotel requests (1.11.0)
+
+Use theme 1.3.5 or newer. The hotel form saves a local Pending confirmation request in `wp_shades_hotel_requests` (using the site's actual prefix) and displays a separate H- reference. Find it under Shades Booking → Hotel Requests. The route is POST /wp-json/shades-booking/v1/stay/hotel-request, protected by the existing visitor cookie/token, request limits and a stable Idempotency-Key. Only guest names, primary email/phone, room, dates, terms timestamp and pending status are saved. No ID/passport data, live booking, hotel price quote, email or WhatsApp message is generated. Staff must contact the guest to confirm the room and price. Update this connector before the theme. No existing service receipts or destination settings are changed.

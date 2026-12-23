@@ -29,6 +29,7 @@
         body: JSON.stringify(payload)
       });
     } catch (_) {
+      if (action === 'hotel-request') throw new Error('Your hotel request was not confirmed. Retry the same request.');
       throw new Error(action === 'create' ? 'Connection lost. Your request may have been received. Contact Shades before submitting again.' : 'Unable to check availability. Try again.');
     }
     let body;
@@ -105,6 +106,10 @@
       return body;
     },
     stayCalendar: (dates, guests, type, nights) => request('stay', 'calendar', {Dates:dates, SearchGuests:guests, SearchType:type, Nights:nights}),
+    hotelRequest: (payload, key) => {
+      if (!key) return Promise.reject(new Error('A stable hotel request key is required.'));
+      return request('stay', 'hotel-request', payload, key);
+    },
     stayQuote: payload => request('stay', 'quote', payload),
     quote: payload => request('visit', 'quote', payload),
     availability: (kind, payload) => request(kind, 'availability', payload),
