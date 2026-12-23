@@ -6,7 +6,8 @@ final class Shades_Booking_GitHub_Updater {
     const REPO = 'pmunankarmi/shades-booking';
     const URL = 'https://github.com/pmunankarmi/shades-booking';
     const API = 'https://api.github.com/repos/pmunankarmi/shades-booking/releases/latest';
-    const CACHE = 'shades_booking_github_release_v1';
+    const CACHE = 'shades_booking_github_release_v2';
+    const CHECKED = 'shades_booking_github_checked_v1';
     private static $file;
 
     public static function boot($file) {
@@ -16,6 +17,8 @@ final class Shades_Booking_GitHub_Updater {
         add_filter('upgrader_pre_download', array(__CLASS__, 'download'), 10, 4);
         add_filter('plugin_action_links_' . self::$file, array(__CLASS__, 'links'));
         add_action('admin_post_shades_booking_check_updates', array(__CLASS__, 'check_now'));
+        add_action('admin_init', array(__CLASS__, 'refresh'));
+        add_action('upgrader_process_complete', array(__CLASS__, 'clear_after_update'), 10, 2);
     }
 
     public static function links($links) {
@@ -31,10 +34,48 @@ final class Shades_Booking_GitHub_Updater {
         if (!current_user_can('update_plugins')) { wp_die('You cannot update plugins.'); }
         check_admin_referer('shades_booking_check_updates');
         delete_site_transient(self::CACHE);
-        wp_clean_plugins_cache(false);
+        delete_site_transient(self::CHECKED);
+        wp_clean_plugins_cache(true);
+        self::refresh();
         wp_update_plugins();
         wp_safe_redirect(admin_url('plugins.php'));
         exit;
+    }
+
+    /** Populate only our native update entry; preserve other plugins and core check timestamps. */
+    public static function refresh() {
+        if (!current_user_can('update_plugins')) { return; }
+        if (($GLOBALS['pagenow'] ?? '') === 'update-core.php' && ($_GET['force-check'] ?? '') === '1') {
+            delete_site_transient(self::CACHE);
+            delete_site_transient(self::CHECKED);
+        }
+        if (get_site_transient(self::CHECKED)) { return; }
+        set_site_transient(self::CHECKED, 1, 15 * MINUTE_IN_SECONDS);
+        $release = self::release();
+        if (!$release) { return; }
+        $state = get_site_transient('update_plugins');
+        if (!is_object($state)) { $state = new stdClass(); }
+        foreach (array('response','no_update','checked') as $key) {
+            if (!isset($state->$key) || !is_array($state->$key)) { $state->$key = array(); }
+        }
+        $entry = (object) array('id'=>self::URL,'slug'=>'shades-booking-connector','plugin'=>self::$file,
+            'new_version'=>$release['version'],'url'=>self::URL,'package'=>$release['package'],
+            'requires'=>'6.0','requires_php'=>'7.4');
+        $state->checked[self::$file] = Shades_Booking_Connector::VERSION;
+        unset($state->response[self::$file],$state->no_update[self::$file]);
+        if (version_compare($release['version'],Shades_Booking_Connector::VERSION,'>')) {
+            $state->response[self::$file] = $entry;
+        } else {
+            $state->no_update[self::$file] = $entry;
+        }
+        set_site_transient('update_plugins',$state);
+    }
+
+    public static function clear_after_update($upgrader,$extra) {
+        if (($extra['type'] ?? '')==='plugin' && in_array(self::$file,$extra['plugins'] ?? array($extra['plugin'] ?? ''),true)) {
+            delete_site_transient(self::CACHE);
+            delete_site_transient(self::CHECKED);
+        }
     }
 
     public static function release() {
@@ -61,7 +102,7 @@ final class Shades_Booking_GitHub_Updater {
                 }
             }
         }
-        set_site_transient(self::CACHE, $release, empty($release) ? 5 * MINUTE_IN_SECONDS : HOUR_IN_SECONDS);
+        set_site_transient(self::CACHE, $release, empty($release) ? 5 * MINUTE_IN_SECONDS : 15 * MINUTE_IN_SECONDS);
         return $release;
     }
 

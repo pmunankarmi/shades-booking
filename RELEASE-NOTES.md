@@ -1,3 +1,14 @@
+# 1.10.2
+
+- Fix native WordPress update visibility: authorized admin refresh populates only this plugin's standard update entry, and Dashboard → Updates → Check again bypasses cached GitHub metadata and refresh throttling.
+- Fix the existing refresh action to clear WordPress's plugin-update cache, shorten successful GitHub caching to 15 minutes, use a fresh cache namespace and clear metadata after our own updates.
+- Preserve unrelated plugin updates and timestamps. No new updater menu, button or notice.
+- Include all 1.10.1 read-only membership-price safeguards. No booking destination or service configuration is changed.
+
+Bootstrap: if the installed older updater cannot detect this release, upload the official plugin ZIP through Plugins → Add New → Upload Plugin → Replace current. Do not uninstall/delete the plugin. Future releases use the normal Updates screen. Keep membership read-only preview enabled while checking prices.
+
+Validated with30 isolated updater checks and6 real local WordPress listing checks (HTTP mocked, update metadata rolled back), plus connector/membership/report suites. No accounts/applications or service changes.
+
 # 1.10.1
 
 - Handle a missing staging membership-price route in read-only preview by reading the validated original public membership page.

@@ -226,3 +226,9 @@ The original public script sends multipart Package, Guests, HearAbout, Referrer 
 If the selected staging service returns 404 for its membership-price route and Membership preview is enabled, the connector displays the validated original published price catalogue as a read-only preview. The response identifies the original source and why preview was used. It does not switch any service setting or account/application destination. A visitor-scoped server flag blocks login, registration and application actions for that preview; private create handling also rechecks the pause after fetching prices. A later successful staging price response clears the preview flag. Disabling Membership preview disables this fallback. No demo prices or failed cached responses are substituted.
 
 The existing theme 1.3.2 already reads these flags and labels the published-price preview. Connection, upstream HTTP and missing DOM/XML errors now have distinct error codes to make a failed read diagnosable.
+
+## Native update refresh fix (1.10.2)
+
+Authorized admin visits refresh this plugin's native update entry with a 15-minute throttle, preserving other plugins and core check timestamps. Dashboard → Updates → Check again bypasses both our GitHub release cache and the throttle. The existing connector refresh action now clears WordPress's plugin-update cache as well, so a recent core check cannot hide a newly published release. Successful metadata is cached for 15 minutes; own plugin updates clear both caches. No new updater button, menu or notice is added.
+
+An older installed version may need a one-time Plugins → Add New → Upload Plugin → Replace current upload of the official ZIP to receive this updater fix. Keep connector settings intact; do not delete/uninstall the plugin. The package also includes the 1.10.1 read-only membership-price fix. No booking or service settings are changed by the updater.
