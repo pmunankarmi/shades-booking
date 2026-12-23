@@ -1,3 +1,13 @@
+# 1.9.0
+
+- Add staging-only membership login, registration, pricing and photo/application transport, requiring the separate service patch.
+- Isolate encrypted visitor sessions and preserve staff reports sessions. Require current prices, consent, bounded photos and duplicate/uncertain-result protection.
+- Refuse live/custom destinations for every membership action. Preserve visit/stay and native updater behaviour.
+
+Requires the separate staging membership service patch before registration and prices can work; updating WordPress alone does not install that patch. Install the service patch first, then connector 1.9.0 and theme 1.3.0. Package 11 remains unavailable because the backend does not support it.
+
+Tested with isolated/mocked service responses and real local multipart upload parsing. No real account/application was submitted. This release publishes update packages only; it does not deploy to WordPress or change staging/live services. Actual staging authentication remains unverified.
+
 # 1.8.0
 
 - Add a dedicated WordPress booking-records database table and administrator page under Shades Booking.

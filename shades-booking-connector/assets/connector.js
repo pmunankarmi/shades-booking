@@ -80,6 +80,30 @@
     return {key, name};
   }
   window.ShadesBooking = {
+    membership: async (action, payload, key) => {
+      if (!['prices','login','register','logout','create'].includes(action)) throw new Error('Unknown membership operation.');
+      const multipart = payload instanceof FormData;
+      const headers = {'X-Shades-Token': await token()};
+      if (!multipart) headers['Content-Type'] = 'application/json';
+      if (key) headers['Idempotency-Key'] = key;
+      let response;
+      try {
+        response = await fetch(ShadesBookingConfig.root + 'membership/' + action, {
+          method:'POST', credentials:'same-origin', cache:'no-store', headers,
+          body:multipart ? payload : JSON.stringify(payload || {})
+        });
+      } catch (_) { throw new Error('The membership service did not confirm the result. Contact Shades before trying again.'); }
+      let body;
+      try { body = await response.json(); }
+      catch (_) { throw new Error('The membership service did not confirm the result. Contact Shades before trying again.'); }
+      if (!response.ok) {
+        const error = new Error(body.message || 'Membership connection is unavailable.');
+        error.status = response.status; error.code = body.code;
+        if (response.status === 403) session = null;
+        throw error;
+      }
+      return body;
+    },
     stayCalendar: (dates, guests, type, nights) => request('stay', 'calendar', {Dates:dates, SearchGuests:guests, SearchType:type, Nights:nights}),
     stayQuote: payload => request('stay', 'quote', payload),
     quote: payload => request('visit', 'quote', payload),
