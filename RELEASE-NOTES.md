@@ -1,3 +1,12 @@
+# 1.10.0
+
+- Add an independent Original live membership source using the existing public membership page and account endpoints, without any booking-service changes.
+- Read and validate seven published live plan prices, including Gentlemen Solo. No demo fallback or management credentials; cache successful reads for five minutes.
+- Default live integration to read-only preview. Preview blocks login, registration and application actions. Live applications remain paused regardless of preview until deployed duration handling is verified.
+- Preserve visit/stay destinations and staging integration. No WordPress setting is automatically switched, and no account/application is submitted by an update.
+
+After updating connector and theme1.3.2, select **Membership service → Original live website and service**, retain **Read-only live preview**, and Save Changes. This requires no service patch for live published prices. Account endpoint mappings are tested with mocks; actual live authentication and application persistence were not tested.
+
 # 1.9.0
 
 The corrected staging-only service patch is available separately as `shades-membership-staging-service-patch.zip` on this release and in `service-patches/membership-staging/`. WordPress admin updates do not install it on the separate booking-service server; a hosting administrator must run its guarded installer once. The companion checksum file verifies the service patch download.

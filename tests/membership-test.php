@@ -2,7 +2,7 @@
 // All upstream HTTP is stubbed, including successful account/application responses.
 require __DIR__ . '/connector-test.php';
 function wp_safe_remote_request($url,$args) {
-    check(strpos($url,Shades_Booking_Connector::STAGING_BASE)===0,'membership only contacts staging');
+    check($url===Shades_Membership_Catalogue::URL || strpos($url,Shades_Booking_Membership::live()?Shades_Booking_Connector::BASE:Shades_Booking_Connector::STAGING_BASE)===0,'membership only contacts the fixed selected service or original catalogue');
     check($args['redirection']===0 && $args['sslverify']===true,'no redirects and TLS verified');
     $GLOBALS['member_calls'][]=array($url,$args);
     return !empty($GLOBALS['member_queue']) ? array_shift($GLOBALS['member_queue']) : $GLOBALS['member_response'];

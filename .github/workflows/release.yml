@@ -16,6 +16,7 @@ jobs:
           find shades-booking-connector tests -name '*.php' -print0 | xargs -0 -n1 php -l
           php tests/connector-test.php
           php tests/membership-test.php
+          php tests/live-membership-test.php
           python3 tests/membership-upload-test.py
           python3 tests/service-patch-test.py
           php tests/updater-test.php

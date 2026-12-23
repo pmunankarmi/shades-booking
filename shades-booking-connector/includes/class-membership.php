@@ -1,5 +1,5 @@
 <?php
-/** Guest membership proxy. This integration is deliberately restricted to staging. */
+/** Guest membership proxy. Live prices come from the original page; live submission remains paused. */
 defined('ABSPATH') || exit;
 final class Shades_Booking_Membership {
     const PRICE = 'Membership/Requests/GetMembershipPrices.php';
@@ -13,9 +13,14 @@ final class Shades_Booking_Membership {
         }
     }
     static function error($code, $message, $status=422) { return new WP_Error($code, $message, array('status'=>$status)); }
+    static function live() {
+        $o=Shades_Booking_Connector::options();
+        return ($o['membership_source']??'follow')==='live' || (($o['membership_source']??'follow')==='follow' && $o['target']==='live' && $o['base']===Shades_Booking_Connector::BASE);
+    }
+    static function uid($cookies) { return $cookies[self::live()?'SABUID':'ShadesUID']??''; }
     static function permission($request) {
         $options = Shades_Booking_Connector::options();
-        if ($options['target'] !== 'staging' || $options['base'] !== Shades_Booking_Connector::STAGING_BASE) {
+        if (!self::live() && ($options['target'] !== 'staging' || $options['base'] !== Shades_Booking_Connector::STAGING_BASE)) {
             return self::error('membership_staging_only', 'Membership integration is available on staging only.', 503);
         }
         // Multipart bodies are bounded by both Content-Length and the actual uploaded file sizes.
@@ -23,7 +28,7 @@ final class Shades_Booking_Membership {
         return Shades_Booking_Connector::permission($request);
     }
     private static function key() {
-        return 'shades_member_' . hash_hmac('sha256', (string)($_COOKIE['shades_booking_session'] ?? ''), wp_salt('auth'));
+        return 'shades_member_' . hash_hmac('sha256', (self::live()?'live:':'staging:').(string)($_COOKIE['shades_booking_session'] ?? ''), wp_salt('auth'));
     }
     private static function session($value=null) {
         if (!function_exists('openssl_encrypt')) return self::error('session_unavailable','Secure account sessions are unavailable.',503);
@@ -44,14 +49,19 @@ final class Shades_Booking_Membership {
         if (!in_array($path, array(self::PRICE,'Authentication/Requests/RequestLogin.php','Authentication/Requests/RequestRegister.php','Membership/Requests/CreateMembership.php'), true)) {
             return self::error('route','Unsupported membership operation.',400);
         }
-        // Fixed HTTPS host and path; no destination is supplied by a visitor.
-        return wp_safe_remote_request(Shades_Booking_Connector::STAGING_BASE . $path, array(
+        // Only exact established service bases; the visitor cannot supply a host or endpoint.
+        return wp_safe_remote_request((self::live()?Shades_Booking_Connector::BASE:Shades_Booking_Connector::STAGING_BASE) . $path, array(
             'method'=>$data === null ? 'GET' : 'POST', 'body'=>$data ?? array(), 'cookies'=>$cookies,
             'headers'=>$headers, 'timeout'=>30, 'redirection'=>0, 'sslverify'=>true,
             'limit_response_size'=>65536, 'user-agent'=>'ShadesBookingMembership/' . Shades_Booking_Connector::VERSION,
         ));
     }
     static function prices() {
+        if(self::live()){
+            $catalogue=Shades_Membership_Catalogue::get();
+            if(!is_wp_error($catalogue))$catalogue['readOnly']=!empty(Shades_Booking_Connector::options()['membership_preview']);
+            return $catalogue;
+        }
         $response = self::remote(self::PRICE);
         if (is_wp_error($response)) return self::error('membership_prices','Staging membership prices are unavailable.',503);
         $body = json_decode(wp_remote_retrieve_body($response),true);
@@ -76,6 +86,9 @@ final class Shades_Booking_Membership {
         $allowed = self::permission($request); if (is_wp_error($allowed)) return $allowed;
         if ($action==='prices') return self::prices();
         if ($action==='logout') { delete_transient(self::key()); return array('ok'=>true); }
+        if(self::live() && !empty(Shades_Booking_Connector::options()['membership_preview']))return self::error('membership_preview','Membership preview is read-only. No account or application has been sent.',503);
+        // Protected live form is not available anonymously; duration handling cannot be verified safely.
+        if(self::live() && $action==='create')return self::error('membership_live_contract','Live membership applications are paused until the original form contract is verified. Nothing was submitted.',503);
         if ($action==='create') return self::create($request);
         if (!in_array($action,array('login','register'),true)) return self::error('route','Unsupported membership operation.',400);
         $input = $request->get_json_params();
@@ -89,8 +102,9 @@ final class Shades_Booking_Membership {
         if (!$count) set_transient($rateKey . '_until',time()+900,900);
         set_transient($rateKey,$count+1,max(1,(int)get_transient($rateKey . '_until')-time()));
         if (!function_exists('openssl_encrypt')) return self::error('session_unavailable','Secure account sessions are unavailable.',503);
-        $data = array('Username'=>$email,'Password'=>$password,'Customer'=>'on','Remember'=>'');
-        if ($action==='register') { $data['PasswordConfirm']=$password; $data['Marketing']=''; }
+        $data = array('Username'=>$email,'Password'=>$password,'Remember'=>'');
+        if(!self::live())$data['Customer']='on';
+        if ($action==='register') { unset($data['Remember']); $data['PasswordConfirm']=$password; $data['Marketing']=''; }
         // Fresh authentication sends no old guest or employee cookies.
         $response = self::remote('Authentication/Requests/' . ($action==='login' ? 'RequestLogin.php' : 'RequestRegister.php'),$data);
         unset($data,$password);
@@ -98,13 +112,14 @@ final class Shades_Booking_Membership {
         $body = json_decode(wp_remote_retrieve_body($response),true);
         if (wp_remote_retrieve_response_code($response)!==200 || ($body['Success'] ?? '')!=='Auth') {
             // Do not echo upstream internals, usernames or passwords.
-            return self::error('account_rejected',$action==='login' ? 'Unable to sign in. Check your staging account details.' : 'Registration was not confirmed. Check password requirements or try signing in to an existing account.');
+            return self::error('account_rejected',$action==='login' ? 'Unable to sign in. Check your account details.' : 'Registration was not confirmed. Check password requirements or try signing in to an existing account.');
         }
         $cookies = array();
         foreach (wp_remote_retrieve_cookies($response) as $cookie) {
-            if (in_array($cookie->name,array('ShadesSession','ShadesUID','PHPSESSID'),true) && is_string($cookie->value) && preg_match('/^[a-zA-Z0-9,-]{1,128}$/D',$cookie->value)) $cookies[$cookie->name]=$cookie->value;
+            $names=self::live()?array('SABSession','SABUID','PHPSESSID'):array('ShadesSession','ShadesUID','PHPSESSID');
+            if (in_array($cookie->name,$names,true) && is_string($cookie->value) && preg_match('/^[a-zA-Z0-9_,.\-]{1,128}$/D',$cookie->value)) $cookies[$cookie->name]=$cookie->value;
         }
-        if (empty($cookies['ShadesSession']) || empty($cookies['ShadesUID'])) return self::error('account_uncertain','Account result was not confirmed. Try signing in before registering again.',502);
+        if (empty($cookies[self::live()?'SABSession':'ShadesSession']) || !ctype_digit((string)self::uid($cookies)) || (int)self::uid($cookies)<1) return self::error('account_uncertain','Account result was not confirmed. Try signing in before registering again.',502);
         $saved = self::session($cookies); if (is_wp_error($saved)) return $saved;
         return array('ok'=>true,'user'=>array('email'=>$email));
     }

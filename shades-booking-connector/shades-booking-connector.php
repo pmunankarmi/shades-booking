@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Shades Booking Connector
  * Description: Connect custom WordPress forms to the existing Shades reservation service.
- * Version: 1.9.0
+ * Version: 1.10.0
  * Plugin URI: https://github.com/pmunankarmi/shades-booking
  * Update URI: https://github.com/pmunankarmi/shades-booking
  * Requires at least: 6.0
@@ -13,7 +13,7 @@
 defined('ABSPATH') || exit;
 
 final class Shades_Booking_Connector {
-    const VERSION = '1.9.0';
+    const VERSION = '1.10.0';
     const OPTION = 'shades_booking_connector';
     const NS = 'shades-booking/v1';
     const BASE = 'https://service.shadesbeach.com/';
@@ -30,7 +30,7 @@ final class Shades_Booking_Connector {
     }
 
     public static function options() {
-        $options = wp_parse_args(get_option(self::OPTION, array()), array('enabled' => false, 'base' => self::BASE, 'target' => self::local_available() ? 'local' : 'live'));
+        $options = wp_parse_args(get_option(self::OPTION, array()), array('enabled' => false, 'base' => self::BASE, 'target' => self::local_available() ? 'local' : 'live', 'membership_source'=>'follow', 'membership_preview'=>true));
         if ($options['target'] === 'local') {
             $options['base'] = self::LOCAL_BASE;
             if (!self::local_available()) { $options['enabled'] = false; }
@@ -84,7 +84,10 @@ final class Shades_Booking_Connector {
             add_settings_error(self::OPTION, 'base', 'Enter an HTTPS service base URL without credentials, a query, or a fragment.');
             return self::options();
         }
-        return array('enabled' => !empty($input['enabled']), 'base' => trailingslashit($base), 'target' => $target);
+        $membership_source=$input['membership_source']??self::options()['membership_source'];
+        return array('enabled' => !empty($input['enabled']), 'base' => trailingslashit($base), 'target' => $target,
+            'membership_source'=>in_array($membership_source,array('follow','live'),true)?$membership_source:'follow',
+            'membership_preview'=>array_key_exists('membership_preview',$input)?!empty($input['membership_preview']):self::options()['membership_preview']);
     }
 
     public static function page() {
@@ -101,7 +104,9 @@ final class Shades_Booking_Connector {
         <?php foreach (array('local' => self::LOCAL_BASE, 'staging' => self::STAGING_BASE, 'live' => self::BASE) as $target => $url) : ?>
         <option value="<?php echo esc_attr($target); ?>" data-url="<?php echo esc_attr($url); ?>" <?php selected($o['target'], $target); ?> <?php disabled($target === 'local' && !self::local_available()); ?>><?php echo esc_html(ucfirst($target)); ?></option>
         <?php endforeach; ?></select><p class="description">Choose Staging for testing; choose Live when ready to accept real reservations. Selecting a destination fills its default URL below. Save Changes applies it.</p></td></tr>
-        <tr><th><label for="shades-base">Service base URL</label></th><td><input id="shades-base" class="regular-text" type="url" required name="<?php echo esc_attr(self::OPTION); ?>[base]" value="<?php echo esc_attr($o['base']); ?>"></td></tr></table>
+        <tr><th><label for="shades-base">Service base URL</label></th><td><input id="shades-base" class="regular-text" type="url" required name="<?php echo esc_attr(self::OPTION); ?>[base]" value="<?php echo esc_attr($o['base']); ?>"></td></tr>
+        <tr><th><label for="shades-membership-source">Membership service</label></th><td><select id="shades-membership-source" name="<?php echo esc_attr(self::OPTION); ?>[membership_source]"><option value="follow" <?php selected($o['membership_source'],'follow'); ?>>Follow booking destination</option><option value="live" <?php selected($o['membership_source'],'live'); ?>>Original live website and service</option></select><p class="description">Original live reads the published membership page and uses its existing account endpoints. This selection does not change the visit/stay destination. Live application submission remains paused until duration handling is verified.</p></td></tr>
+        <tr><th>Membership preview</th><td><input type="hidden" name="<?php echo esc_attr(self::OPTION); ?>[membership_preview]" value="0"><label><input type="checkbox" name="<?php echo esc_attr(self::OPTION); ?>[membership_preview]" value="1" <?php checked($o['membership_preview']); ?>> Read-only live preview: show prices and block login, registration and applications</label><p class="description">Keep enabled during verification. Unchecking permits real live account actions; application submission stays paused.</p></td></tr></table>
         <?php submit_button(); ?></form>
         <script>document.addEventListener('DOMContentLoaded',function(){var target=document.getElementById('shades-target'),base=document.getElementById('shades-base'),endpoint=document.getElementById('shades-endpoint');function preview(){endpoint.textContent=base.value.replace(/\/+$/,'')+'/Bookings/Requests/CreateVisit.php';}target.addEventListener('change',function(){base.value=this.options[this.selectedIndex].dataset.url;preview();});base.addEventListener('input',preview);});</script>
         <p><strong>Visit POST endpoint (after saving):</strong> <code id="shades-endpoint"><?php echo esc_html($o['base'] . 'Bookings/Requests/CreateVisit.php'); ?></code></p>
@@ -114,7 +119,8 @@ final class Shades_Booking_Connector {
 
     public static function assets() {
         wp_enqueue_script('shades-booking-connector', plugins_url('assets/connector.js', __FILE__), array(), self::VERSION, true);
-        wp_localize_script('shades-booking-connector', 'ShadesBookingConfig', array('root' => esc_url_raw(rest_url(self::NS . '/')), 'visitSlots'=>self::visit_slots()));
+        wp_localize_script('shades-booking-connector', 'ShadesBookingConfig', array('root' => esc_url_raw(rest_url(self::NS . '/')), 'visitSlots'=>self::visit_slots(),
+            'membershipReadOnly'=>Shades_Booking_Membership::live()&&!empty(self::options()['membership_preview']), 'membershipApplicationEnabled'=>!Shades_Booking_Membership::live()));
         wp_enqueue_script('shades-visit-calendar', plugins_url('assets/visit-calendar.js', __FILE__), array('shades-booking-connector'), self::VERSION, true);
         wp_enqueue_script('shades-stay-calendar', plugins_url('assets/stay-calendar.js', __FILE__), array('shades-booking-connector', 'shades-visit-calendar'), self::VERSION, true);
         wp_enqueue_script('shades-stay-form', plugins_url('assets/stay-form.js', __FILE__), array('shades-booking-connector', 'shades-stay-calendar'), self::VERSION, true);
@@ -414,6 +420,7 @@ final class Shades_Booking_Connector {
 add_action('shades_booking_unlock', function ($key) { if (strpos($key, 'shades_lock_') === 0) { delete_option($key); } });
 require_once __DIR__ . '/includes/class-booking-records.php';
 Shades_Booking_Records::boot();
+require_once __DIR__ . '/includes/class-membership-catalogue.php';
 require_once __DIR__ . '/includes/class-membership.php';
 Shades_Booking_Membership::boot();
 Shades_Booking_Connector::boot();
