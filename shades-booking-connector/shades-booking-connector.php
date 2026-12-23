@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Shades Booking Connector
  * Description: Connect custom WordPress forms to the existing Shades reservation service.
- * Version: 1.10.0
+ * Version: 1.10.1
  * Plugin URI: https://github.com/pmunankarmi/shades-booking
  * Update URI: https://github.com/pmunankarmi/shades-booking
  * Requires at least: 6.0
@@ -13,7 +13,7 @@
 defined('ABSPATH') || exit;
 
 final class Shades_Booking_Connector {
-    const VERSION = '1.10.0';
+    const VERSION = '1.10.1';
     const OPTION = 'shades_booking_connector';
     const NS = 'shades-booking/v1';
     const BASE = 'https://service.shadesbeach.com/';
@@ -120,7 +120,8 @@ final class Shades_Booking_Connector {
     public static function assets() {
         wp_enqueue_script('shades-booking-connector', plugins_url('assets/connector.js', __FILE__), array(), self::VERSION, true);
         wp_localize_script('shades-booking-connector', 'ShadesBookingConfig', array('root' => esc_url_raw(rest_url(self::NS . '/')), 'visitSlots'=>self::visit_slots(),
-            'membershipReadOnly'=>Shades_Booking_Membership::live()&&!empty(self::options()['membership_preview']), 'membershipApplicationEnabled'=>!Shades_Booking_Membership::live()));
+            'membershipReadOnly'=>Shades_Booking_Membership::read_only(), 'membershipApplicationEnabled'=>!Shades_Booking_Membership::live()&&!Shades_Booking_Membership::read_only(),
+            'membershipSource'=>self::options()['membership_source'], 'membershipPreviewEnabled'=>(bool)self::options()['membership_preview']));
         wp_enqueue_script('shades-visit-calendar', plugins_url('assets/visit-calendar.js', __FILE__), array('shades-booking-connector'), self::VERSION, true);
         wp_enqueue_script('shades-stay-calendar', plugins_url('assets/stay-calendar.js', __FILE__), array('shades-booking-connector', 'shades-visit-calendar'), self::VERSION, true);
         wp_enqueue_script('shades-stay-form', plugins_url('assets/stay-form.js', __FILE__), array('shades-booking-connector', 'shades-stay-calendar'), self::VERSION, true);

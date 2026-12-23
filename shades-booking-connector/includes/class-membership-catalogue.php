@@ -4,7 +4,8 @@ defined('ABSPATH') || exit;
 final class Shades_Membership_Catalogue {
     const URL = 'https://shadesbeach.com/index.php?view=membership';
     static function parse($html) {
-        if (!is_string($html) || strlen($html)>1048576 || !class_exists('DOMDocument')) return Shades_Booking_Membership::error('membership_catalogue','Unable to read the original membership prices.',503);
+        if(!class_exists('DOMDocument'))return Shades_Booking_Membership::error('membership_dom_unavailable','Membership price reading requires the PHP DOM/XML extension on this WordPress server.',503);
+        if (!is_string($html) || strlen($html)>1048576) return Shades_Booking_Membership::error('membership_catalogue','Unable to read the original membership prices.',503);
         $previous=libxml_use_internal_errors(true);$doc=new DOMDocument();
         $loaded=$doc->loadHTML('<?xml encoding="UTF-8">'.$html,LIBXML_NONET);
         libxml_clear_errors();libxml_use_internal_errors($previous);
@@ -44,7 +45,8 @@ final class Shades_Membership_Catalogue {
     static function get() {
         $cached=get_transient('shades_live_membership_catalogue_v1');if(is_array($cached))return $cached;
         $response=wp_safe_remote_request(self::URL,array('method'=>'GET','timeout'=>20,'redirection'=>0,'sslverify'=>true,'limit_response_size'=>1048576,'user-agent'=>'ShadesBookingMembership/'.Shades_Booking_Connector::VERSION));
-        if(is_wp_error($response)||wp_remote_retrieve_response_code($response)!==200)return Shades_Booking_Membership::error('membership_catalogue','The original membership prices are temporarily unavailable.',503);
+        if(is_wp_error($response))return Shades_Booking_Membership::error('membership_live_connection','This WordPress server could not reach the original membership price page.',503);
+        if(wp_remote_retrieve_response_code($response)!==200)return Shades_Booking_Membership::error('membership_live_http','The original membership price page did not return a successful response.',503);
         $parsed=self::parse(wp_remote_retrieve_body($response));
         if(!is_wp_error($parsed))set_transient('shades_live_membership_catalogue_v1',$parsed,5*MINUTE_IN_SECONDS);
         return $parsed;

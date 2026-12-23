@@ -18,6 +18,10 @@ final class Shades_Booking_Membership {
         return ($o['membership_source']??'follow')==='live' || (($o['membership_source']??'follow')==='follow' && $o['target']==='live' && $o['base']===Shades_Booking_Connector::BASE);
     }
     static function uid($cookies) { return $cookies[self::live()?'SABUID':'ShadesUID']??''; }
+    static function read_only() {
+        if(empty(Shades_Booking_Connector::options()['membership_preview']))return false;
+        return self::live() || (bool)get_transient(self::key().'_published_preview');
+    }
     static function permission($request) {
         $options = Shades_Booking_Connector::options();
         if (!self::live() && ($options['target'] !== 'staging' || $options['base'] !== Shades_Booking_Connector::STAGING_BASE)) {
@@ -64,6 +68,17 @@ final class Shades_Booking_Membership {
         }
         $response = self::remote(self::PRICE);
         if (is_wp_error($response)) return self::error('membership_prices','Staging membership prices are unavailable.',503);
+        // Existing staging builds omit this route. An enabled read-only preview may display
+        // original published prices, without switching any account/application destination.
+        if(wp_remote_retrieve_response_code($response)===404 && !empty(Shades_Booking_Connector::options()['membership_preview'])){
+            set_transient(self::key().'_published_preview',true,20*MINUTE_IN_SECONDS);
+            $catalogue=Shades_Membership_Catalogue::get();
+            if(!is_wp_error($catalogue)){
+                $catalogue['readOnly']=true;$catalogue['applicationEnabled']=false;
+                $catalogue['previewReason']='staging_price_route_missing';
+            }
+            return $catalogue;
+        }
         $body = json_decode(wp_remote_retrieve_body($response),true);
         if (wp_remote_retrieve_response_code($response)!==200 || !is_array($body) || ($body['currency'] ?? '')!=='SAR' || !isset($body['packages']) || !is_array($body['packages'])) {
             return self::error('membership_prices','Staging membership pricing endpoint is not ready. Contact Shades.',503);
@@ -79,6 +94,7 @@ final class Shades_Booking_Membership {
             $seen[$id] = true;
             $packages[] = array('package'=>$id,'price'=>round((float)$price,2),'months'=>(int)$p['months'],'members'=>(int)$p['members']);
         }
+        if($packages)delete_transient(self::key().'_published_preview');
         return array('currency'=>'SAR','packages'=>$packages);
     }
     static function handle($request, $action) {
@@ -86,7 +102,7 @@ final class Shades_Booking_Membership {
         $allowed = self::permission($request); if (is_wp_error($allowed)) return $allowed;
         if ($action==='prices') return self::prices();
         if ($action==='logout') { delete_transient(self::key()); return array('ok'=>true); }
-        if(self::live() && !empty(Shades_Booking_Connector::options()['membership_preview']))return self::error('membership_preview','Membership preview is read-only. No account or application has been sent.',503);
+        if(self::read_only())return self::error('membership_preview','Membership preview is read-only. No account or application has been sent.',503);
         // Protected live form is not available anonymously; duration handling cannot be verified safely.
         if(self::live() && $action==='create')return self::error('membership_live_contract','Live membership applications are paused until the original form contract is verified. Nothing was submitted.',503);
         if ($action==='create') return self::create($request);
@@ -134,6 +150,7 @@ final class Shades_Booking_Membership {
         $limits = array('1'=>1,'2'=>2,'3'=>5,'4'=>1,'5'=>2,'6'=>5);
         if (!isset($limits[$id]) || !is_array($guests) || count($guests)<1 || count($guests)>$limits[$id] || count($files)!==count($guests)) return self::error('membership_fields','Check the package, members and photos.');
         $price = self::prices(); if (is_wp_error($price)) return $price;
+        if(($price['applicationEnabled']??true)===false || self::read_only())return self::error('membership_preview','Membership preview is read-only. Nothing has been submitted.',503);
         $selected = null;
         foreach ($price['packages'] as $p) if ((string)$p['package']===$id) $selected=$p;
         if (!$selected || !isset($data['ReviewedPrice']) || !is_numeric($data['ReviewedPrice']) || (float)$data['ReviewedPrice']!==(float)$selected['price']) return self::error('membership_price_changed','Membership price changed or is unavailable. Review it and accept the terms again.');

@@ -39,7 +39,9 @@ check(is_wp_error(Shades_Booking_Membership::handle(new Membership_Request(),'pr
 member_response(array('currency'=>'SAR','packages'=>array($package,$package)));
 check(is_wp_error(Shades_Booking_Membership::handle(new Membership_Request(),'prices')),'duplicate package rejected');
 member_response(array('Error'=>'Endpoint not found'),404);
+$GLOBALS['options'][Shades_Booking_Connector::OPTION]['membership_preview']=false;
 check(Shades_Booking_Membership::handle(new Membership_Request(),'prices')->code==='membership_prices','missing price route fails closed');
+$GLOBALS['options'][Shades_Booking_Connector::OPTION]['membership_preview']=true;
 $before=count($GLOBALS['member_calls']);
 $GLOBALS['options'][Shades_Booking_Connector::OPTION]['target']='live';
 check(is_wp_error(Shades_Booking_Membership::handle(new Membership_Request(),'login')),'live target refused');

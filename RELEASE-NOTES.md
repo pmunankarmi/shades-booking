@@ -1,3 +1,12 @@
+# 1.10.1
+
+- Handle a missing staging membership-price route in read-only preview by reading the validated original public membership page.
+- Label the original published price source and enforce read-only status for the anonymous visitor before any account/application request. Recheck the pause inside create handling as well.
+- Preserve all service destinations and refuse the fallback when Membership preview is disabled. Do not substitute demo or stale failed prices.
+- Add distinct connection, HTTP and DOM/XML error codes and expose the saved source/preview flags for diagnosis.
+
+Compatible with theme 1.3.2. Keep Membership preview checked. No site settings, live service files, accounts or applications are changed by this update. Source selection persistence has not been reproduced as a code fault; this fixes the observed missing-stage-route pricing failure safely.
+
 # 1.10.0
 
 - Add an independent Original live membership source using the existing public membership page and account endpoints, without any booking-service changes.
