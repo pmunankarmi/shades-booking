@@ -1,5 +1,7 @@
 # 1.9.0
 
+The corrected staging-only service patch is available separately as `shades-membership-staging-service-patch.zip` on this release and in `service-patches/membership-staging/`. WordPress admin updates do not install it on the separate booking-service server; a hosting administrator must run its guarded installer once. The companion checksum file verifies the service patch download.
+
 - Add staging-only membership login, registration, pricing and photo/application transport, requiring the separate service patch.
 - Isolate encrypted visitor sessions and preserve staff reports sessions. Require current prices, consent, bounded photos and duplicate/uncertain-result protection.
 - Refuse live/custom destinations for every membership action. Preserve visit/stay and native updater behaviour.

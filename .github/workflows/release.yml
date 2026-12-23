@@ -17,6 +17,7 @@ jobs:
           php tests/connector-test.php
           php tests/membership-test.php
           python3 tests/membership-upload-test.py
+          python3 tests/service-patch-test.py
           php tests/updater-test.php
           php tests/reports/report-test.php
       - name: JavaScript behavior
