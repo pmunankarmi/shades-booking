@@ -16,6 +16,8 @@ class WP_REST_Response {
     public function get_data() { return $this->data; }
 }
 function add_action(...$args) {}
+function do_action(...$args) { $GLOBALS['actions'][]=$args; }
+function nocache_headers() { $GLOBALS['nocache_count']=($GLOBALS['nocache_count']??0)+1; }
 function plugin_basename($file) { return 'shades-booking-connector/' . basename($file); }
 function esc_url_raw($value) { return $value; }
 function wp_parse_url($value) { return parse_url($value); }
@@ -320,4 +322,19 @@ catch (RuntimeException $error) { check(strpos($error->getMessage(),'permission'
 try { Shades_Booking_Records::import_existing(); check(false,'unauthorized import must not execute'); }
 catch (RuntimeException $error) { check(strpos($error->getMessage(),'permission')!==false,'existing-reference import requires an administrator'); }
 unset($GLOBALS['wpdb']);
+$before=$GLOBALS['nocache_count']??0;
+$unrelated=new class { public function get_route(){return '/wp/v2/pages';} };
+$sentinel=new stdClass();
+check(Shades_Booking_Connector::no_cache_request($sentinel,null,$unrelated)===$sentinel,'unrelated REST result preserved');
+check(($GLOBALS['nocache_count']??0)===$before,'unrelated REST route cache untouched');
+$request=new Request([]);
+check(Shades_Booking_Connector::no_cache_request($sentinel,null,$request)===$sentinel,'connector REST result preserved');
+check(defined('DONOTCACHEPAGE')&&DONOTCACHEPAGE,'connector declares no page caching');
+check(($GLOBALS['nocache_count']??0)===$before+1,'WordPress no-cache headers applied');
+check(end($GLOBALS['actions'])[0]==='litespeed_control_set_nocache','LiteSpeed no-cache API applied');
+$response=new WP_REST_Response([]);Shades_Booking_Connector::no_cache($response,null,$request);
+check(($response->headers['X-LiteSpeed-Cache-Control']??'')==='no-cache','LiteSpeed response header applied');
+check(($response->headers['Cache-Control']??'')==='no-store, private','private response remains uncacheable');
+$response=new WP_REST_Response([]);Shades_Booking_Connector::no_cache($response,null,$unrelated);
+check(!$response->headers,'unrelated REST headers untouched');
 echo "Passed $checks checks; no external HTTP calls made.\n";

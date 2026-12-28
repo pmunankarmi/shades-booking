@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Shades Booking Connector
  * Description: Connect custom WordPress forms to the existing Shades reservation service.
- * Version: 1.11.0
+ * Version: 1.11.1
  * Plugin URI: https://github.com/pmunankarmi/shades-booking
  * Update URI: https://github.com/pmunankarmi/shades-booking
  * Requires at least: 6.0
@@ -13,7 +13,7 @@
 defined('ABSPATH') || exit;
 
 final class Shades_Booking_Connector {
-    const VERSION = '1.11.0';
+    const VERSION = '1.11.1';
     const OPTION = 'shades_booking_connector';
     const NS = 'shades-booking/v1';
     const BASE = 'https://service.shadesbeach.com/';
@@ -26,6 +26,7 @@ final class Shades_Booking_Connector {
         add_action('admin_menu', array(__CLASS__, 'legacy_admin_redirect'), 0);
         add_action('rest_api_init', array(__CLASS__, 'routes'));
         add_action('wp_enqueue_scripts', array(__CLASS__, 'assets'));
+        add_filter('rest_pre_dispatch', array(__CLASS__, 'no_cache_request'), 0, 3);
         add_filter('rest_post_dispatch', array(__CLASS__, 'no_cache'), 10, 3);
     }
 
@@ -47,9 +48,23 @@ final class Shades_Booking_Connector {
         return self::local_available() && self::options()['target'] === 'local';
     }
 
+    public static function no_cache_request($result, $server, $request) {
+        if (strpos($request->get_route(), '/' . self::NS . '/') === 0) { self::prevent_cache(); }
+        return $result;
+    }
+
+    private static function prevent_cache() {
+        if (!defined('DONOTCACHEPAGE')) { define('DONOTCACHEPAGE', true); }
+        if (function_exists('nocache_headers')) { nocache_headers(); }
+        // Explicit LiteSpeed API: REST caching may otherwise ignore ordinary no-store headers.
+        if (function_exists('do_action')) { do_action('litespeed_control_set_nocache', 'Shades booking visitor session and API'); }
+    }
+
     public static function no_cache($response, $server, $request) {
         if (strpos($request->get_route(), '/' . self::NS . '/') === 0) {
             $response->header('Cache-Control', 'no-store, private');
+            $response->header('X-LiteSpeed-Cache-Control', 'no-cache');
+            $response->header('Pragma', 'no-cache');
         }
         return $response;
     }
@@ -146,6 +161,7 @@ final class Shades_Booking_Connector {
 
     // Independent signed cookie works for logged-out visitors and cached pages.
     public static function session() {
+        self::prevent_cache();
         $token = isset($_COOKIE['shades_booking_session']) ? (string) $_COOKIE['shades_booking_session'] : '';
         if (!self::valid_session($token)) {
             $value = wp_generate_password(40, false, false) . '.' . (time() + DAY_IN_SECONDS);

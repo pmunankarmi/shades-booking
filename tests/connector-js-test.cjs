@@ -12,7 +12,7 @@ const context = {
   document: {addEventListener(name, fn) { listener = fn; }},
   fetch: async (url, options) => {
     calls.push({url, options});
-    if (url.endsWith('/session')) return {ok: true, json: async () => ({token: 'signed-token'})};
+    if (new URL(url).pathname.endsWith('/session')) return {ok: true, json: async () => ({token: 'signed-token'})};
     return {ok: next.ok, status: next.status, json: async () => next.data};
   }
 };
@@ -32,7 +32,7 @@ vm.runInContext(fs.readFileSync(__dirname + '/../shades-booking-connector/assets
   next = {ok: true, status: 200, data: {Result: 'Available'}};
   assert.equal((await api.availability('stay', {SearchGuests: 2})).Result, 'Available');
   assert.equal(calls.at(-1).url, 'https://wp.example/wp-json/shades-booking/v1/stay/availability');
-  assert.equal(calls.filter(call => call.url.endsWith('/session')).length, 1);
+  assert.equal(calls.filter(call => new URL(call.url).pathname.endsWith('/session')).length, 1);
   next = {ok: false, status: 422, data: {code: 'booking_rejected', message: 'Date unavailable'}};
   await assert.rejects(api.create('visit', {}, 'stable-request-key-001'), error => error.status === 422 && error.code === 'booking_rejected');
   await assert.rejects(api.availability('unknown', {}), /Unknown booking type/);

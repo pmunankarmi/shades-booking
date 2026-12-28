@@ -4,7 +4,7 @@
   const pending = new WeakSet();
   const temporaryKeys = new WeakMap();
   function token() {
-    if (!session) session = fetch(ShadesBookingConfig.root + 'session', {credentials: 'same-origin', cache: 'no-store'})
+    if (!session) session = fetch(ShadesBookingConfig.root + 'session?_shades_session=' + encodeURIComponent(newKey()), {credentials: 'same-origin', cache: 'no-store'})
       .then(async response => {
         const body = await response.json();
         if (!response.ok || !body.token) throw new Error('Unable to prepare the booking form. Refresh and try again.');
@@ -18,9 +18,10 @@
     crypto.getRandomValues(bytes);
     return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
   }
-  async function request(kind, action, payload, key) {
+  async function request(kind, action, payload, key, refreshed = false) {
     if (!['visit', 'stay'].includes(kind)) throw new Error('Unknown booking type.');
-    const headers = {'Content-Type': 'application/json', 'X-Shades-Token': await token()};
+    const currentSession = token();
+    const headers = {'Content-Type': 'application/json', 'X-Shades-Token': await currentSession};
     if (key) headers['Idempotency-Key'] = key;
     let response;
     try {
@@ -39,7 +40,10 @@
       const error = new Error(body.message || 'Unable to process this booking.');
       error.status = response.status;
       error.code = body.code;
-      if (response.status === 403) session = null;
+      if (response.status === 403) {
+        if (session === currentSession) session = null;
+        if (body.code === 'session' && !refreshed && ['availability','quote','calendar'].includes(action)) return request(kind, action, payload, key, true);
+      }
       throw error;
     }
     return body;
@@ -81,10 +85,11 @@
     return {key, name};
   }
   window.ShadesBooking = {
-    membership: async (action, payload, key) => {
+    membership: async function membershipRequest(action, payload, key, refreshed = false) {
       if (!['prices','login','register','logout','create'].includes(action)) throw new Error('Unknown membership operation.');
       const multipart = payload instanceof FormData;
-      const headers = {'X-Shades-Token': await token()};
+      const currentSession = token();
+      const headers = {'X-Shades-Token': await currentSession};
       if (!multipart) headers['Content-Type'] = 'application/json';
       if (key) headers['Idempotency-Key'] = key;
       let response;
@@ -100,7 +105,10 @@
       if (!response.ok) {
         const error = new Error(body.message || 'Membership connection is unavailable.');
         error.status = response.status; error.code = body.code;
-        if (response.status === 403) session = null;
+        if (response.status === 403) {
+          if (session === currentSession) session = null;
+          if (body.code === 'session' && action === 'prices' && !refreshed) return membershipRequest(action, payload, key, true);
+        }
         throw error;
       }
       return body;

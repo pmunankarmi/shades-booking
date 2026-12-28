@@ -30,6 +30,7 @@ jobs:
           node --check shades-booking-connector/assets/stay-calendar.js
           node --check shades-booking-connector/assets/stay-booking.js
           node tests/connector-js-test.cjs
+          node tests/session-cache-test.cjs
           node tests/calendar-test.cjs
           node tests/stay-form-test.cjs
           node tests/stay-calendar-test.cjs
